@@ -175,7 +175,7 @@ link `OpenWave::Fonts`, and import `OpenWave.Fonts 1.0` in QML. Use
 `Fonts.families` and `Fonts.styles(family)` expose Qt's live font catalog.
 Embedded web content is not an SDK component: the web engine (WPE WebKit, GStreamer, libsoup) is
 about 200 MB and is shipped inside the bundle that uses it, as the browser does. See
-[`userspace/web`](https://github.com/OpenWavePhone/openwave-os/blob/main/userspace/web/README.md).
+[Ocean Browser's web module](https://github.com/OpenWavePhone/openwave-os/blob/main/OceanLauncher/OceanBrowser/Web/README.md).
 Pass `OpenWaveSDK_QML_IMPORT_PATH` as the `IMPORT_PATH` argument to
 `qt_add_qml_module` so QML tooling can resolve the installed module.
 
