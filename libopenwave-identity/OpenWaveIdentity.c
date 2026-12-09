@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <pwd.h>
 #include <selinux/selinux.h>
 #include <unistd.h>
 
@@ -64,7 +65,22 @@ gboolean openwave_supervised_process(guint uid, guint pid, const char *pidfile)
     return openwave_supervised_process_uid(uid, pid, pidfile, 0);
 }
 
-char *openwave_service_owner(GDBusConnection *bus, const char *name, const char *pidfile, GError **error)
+static gboolean session_account_uid(guint *uid)
+{
+    struct passwd account, *found = NULL;
+    char buffer[1024];
+    if (getpwnam_r("ocean", &account, buffer, sizeof(buffer), &found) || !found) return FALSE;
+    *uid = account.pw_uid;
+    return TRUE;
+}
+
+gboolean openwave_supervised_session_process(guint uid, guint pid, const char *pidfile)
+{
+    guint session_uid = 0;
+    return session_account_uid(&session_uid) && openwave_supervised_process_uid(uid, pid, pidfile, session_uid);
+}
+
+static char *service_owner(GDBusConnection *bus, const char *name, const char *pidfile, gboolean session, GError **error)
 {
     GVariant *reply = g_dbus_connection_call_sync(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
         "org.freedesktop.DBus", "GetNameOwner", g_variant_new("(s)", name), G_VARIANT_TYPE("(s)"), 0, 1000, NULL, error);
@@ -78,7 +94,8 @@ char *openwave_service_owner(GDBusConnection *bus, const char *name, const char 
         GVariant *info = g_variant_get_child_value(reply, 0);
         okay = g_variant_lookup(info, "UnixUserID", "u", &uid)
             && g_variant_lookup(info, "ProcessID", "u", &pid)
-            && openwave_supervised_process(uid, pid, pidfile);
+            && (session ? openwave_supervised_session_process(uid, pid, pidfile)
+                        : openwave_supervised_process(uid, pid, pidfile));
         g_variant_unref(info); g_variant_unref(reply);
     }
     if (!okay) {
@@ -86,6 +103,16 @@ char *openwave_service_owner(GDBusConnection *bus, const char *name, const char 
         g_free(owner); return NULL;
     }
     return owner;
+}
+
+char *openwave_service_owner(GDBusConnection *bus, const char *name, const char *pidfile, GError **error)
+{
+    return service_owner(bus, name, pidfile, FALSE, error);
+}
+
+char *openwave_session_service_owner(GDBusConnection *bus, const char *name, const char *pidfile, GError **error)
+{
+    return service_owner(bus, name, pidfile, TRUE, error);
 }
 
 GVariant *openwave_resolve_caller(GDBusConnection *bus, const char *sender, GError **error)

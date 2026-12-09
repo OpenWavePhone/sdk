@@ -100,7 +100,7 @@ for existing identity, compositor, IPC and browser behavior.
 
 ## Validation
 
-`./build-openwave test-permissions out/application-services-qa.img` checks the
+`scripts/test-permissions.sh out/application-services-qa.img` checks the
 policy store, registry, private IPC authorization, declarations, prompt choices,
 concurrent requests, launch lifetime, promptd crashes, permissiond unavailability,
 uninstall cleanup, daemon recovery, revocation and real
@@ -108,7 +108,7 @@ Browser downloads through the broker. The isolated fixture verifies seccomp is
 active and checks the filtered clone3 result. Existing actual file-access denial
 and revocation probes remain in place.
 
-`./build-openwave test-appd out/application-lifecycle-qa.img` covers discovery,
+`scripts/test-appd.sh out/application-lifecycle-qa.img` covers discovery,
 launch, namespace separation, stable PIDs, activation, process cleanup and appd
 recovery. Settings QML tests cover permission navigation and declared unavailable
 capabilities.

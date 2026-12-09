@@ -76,7 +76,7 @@ QString daemonOwner(GDBusConnection *bus, QString *error)
     guint uid = 0, pid = 0;
     bool okay = g_variant_lookup(credentials, "UnixUserID", "u", &uid)
         && g_variant_lookup(credentials, "ProcessID", "u", &pid)
-        && openwave_supervised_process(uid, pid, "/run/openwave/promptd.pid");
+        && openwave_supervised_session_process(uid, pid, "/run/openwave/promptd.pid");
     g_variant_unref(credentials); g_variant_unref(reply);
     if (!okay) {
         *error = QStringLiteral("The session prompt service could not be verified.");

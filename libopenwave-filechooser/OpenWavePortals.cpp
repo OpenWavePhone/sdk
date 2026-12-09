@@ -38,7 +38,7 @@ GVariant *call(GDBusConnection *bus, const char *method, GVariant *parameters,
                QString *error)
 {
     GError *failure = nullptr;
-    char *owner = openwave_service_owner(bus, busName, "/run/openwave/portal.pid", &failure);
+    char *owner = openwave_session_service_owner(bus, busName, "/run/openwave/portal.pid", &failure);
     GVariant *reply = owner ? g_dbus_connection_call_sync(bus, owner, objectPath,
         interfaceName, method, parameters, nullptr, G_DBUS_CALL_FLAGS_NONE,
         5000, nullptr, &failure) : nullptr;
@@ -272,7 +272,7 @@ OpenWavePortals::Result OpenWavePortals::takeResult(const QString &requestId,
     }
     GError *failure = nullptr;
     GUnixFDList *fdList = nullptr;
-    char *owner = openwave_service_owner(bus, busName, "/run/openwave/portal.pid", &failure);
+    char *owner = openwave_session_service_owner(bus, busName, "/run/openwave/portal.pid", &failure);
     GVariant *reply = owner ? g_dbus_connection_call_with_unix_fd_list_sync(bus,
         owner, objectPath, interfaceName, "TakeResult",
         g_variant_new("(o)", requestId.toUtf8().constData()),
