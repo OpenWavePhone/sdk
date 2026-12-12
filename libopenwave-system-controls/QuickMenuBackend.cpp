@@ -22,126 +22,6 @@ struct RadioState {
     QString modemLabel = QStringLiteral("NO MODEM");
 };
 
-struct ModemInfo {
-    QString label = QStringLiteral("NO MODEM");
-    bool available = false;
-    int strength = 0;
-};
-
-QString propertyString(GVariant *properties, const char *key)
-{
-    GVariant *value = g_variant_lookup_value(properties, key, G_VARIANT_TYPE_STRING);
-    if (!value)
-        return {};
-    const QString result = QString::fromUtf8(g_variant_get_string(value, nullptr)).trimmed();
-    g_variant_unref(value);
-    return result;
-}
-
-ModemInfo modemInfo()
-{
-    ModemInfo result;
-    GError *failure = nullptr;
-    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &failure);
-    if (!bus) {
-        if (failure)
-            g_error_free(failure);
-        return result;
-    }
-    GVariant *reply = g_dbus_connection_call_sync(bus,
-        "org.freedesktop.ModemManager1", "/org/freedesktop/ModemManager1",
-        "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", nullptr,
-        G_VARIANT_TYPE("(a{oa{sa{sv}}})"), G_DBUS_CALL_FLAGS_NO_AUTO_START,
-        1000, nullptr, &failure);
-    g_object_unref(bus);
-    if (!reply) {
-        if (failure)
-            g_error_free(failure);
-        return result;
-    }
-
-    GVariant *objects = g_variant_get_child_value(reply, 0);
-    GVariantIter iter;
-    g_variant_iter_init(&iter, objects);
-    const gchar *path = nullptr;
-    GVariant *interfaces = nullptr;
-    while (g_variant_iter_next(&iter, "{&o@a{sa{sv}}}", &path, &interfaces)) {
-        GVariant *modem = g_variant_lookup_value(interfaces,
-            "org.freedesktop.ModemManager1.Modem", G_VARIANT_TYPE("a{sv}"));
-        if (modem) {
-            result.available = true;
-            GVariant *signal = g_variant_lookup_value(modem, "SignalQuality",
-                                                      G_VARIANT_TYPE("(ub)"));
-            if (signal) {
-                guint32 quality = 0;
-                gboolean recent = FALSE;
-                g_variant_get(signal, "(ub)", &quality, &recent);
-                result.strength = qBound(0, int(quality), 100);
-                g_variant_unref(signal);
-            }
-            GVariant *simValue = g_variant_lookup_value(modem, "Sim", G_VARIANT_TYPE_OBJECT_PATH);
-            const QString simPath = simValue
-                ? QString::fromUtf8(g_variant_get_string(simValue, nullptr)) : QString();
-            if (simValue)
-                g_variant_unref(simValue);
-            if (simPath.isEmpty() || simPath == QStringLiteral("/")) {
-                result.label = QStringLiteral("NO SIM");
-            } else {
-                QString carrier;
-                GVariant *threeGpp = g_variant_lookup_value(interfaces,
-                    "org.freedesktop.ModemManager1.Modem.Modem3gpp", G_VARIANT_TYPE("a{sv}"));
-                if (threeGpp) {
-                    carrier = propertyString(threeGpp, "OperatorName");
-                    g_variant_unref(threeGpp);
-                }
-                if (carrier.isEmpty()) {
-                    GVariantIter simIter;
-                    g_variant_iter_init(&simIter, objects);
-                    const gchar *candidatePath = nullptr;
-                    GVariant *simInterfaces = nullptr;
-                    while (g_variant_iter_next(&simIter, "{&o@a{sa{sv}}}",
-                                               &candidatePath, &simInterfaces)) {
-                        if (simPath == QString::fromUtf8(candidatePath)) {
-                            GVariant *sim = g_variant_lookup_value(simInterfaces,
-                                "org.freedesktop.ModemManager1.Sim", G_VARIANT_TYPE("a{sv}"));
-                            if (sim) {
-                                carrier = propertyString(sim, "OperatorName");
-                                g_variant_unref(sim);
-                            }
-                        }
-                        g_variant_unref(simInterfaces);
-                        if (simPath == QString::fromUtf8(candidatePath))
-                            break;
-                    }
-                }
-                QString number;
-                GVariant *numbers = g_variant_lookup_value(modem, "OwnNumbers", G_VARIANT_TYPE("as"));
-                if (numbers) {
-                    GVariantIter numberIter;
-                    g_variant_iter_init(&numberIter, numbers);
-                    const gchar *entry = nullptr;
-                    while (g_variant_iter_next(&numberIter, "&s", &entry)) {
-                        number = QString::fromUtf8(entry).trimmed();
-                        if (!number.isEmpty())
-                            break;
-                    }
-                    g_variant_unref(numbers);
-                }
-                result.label = (carrier.isEmpty() ? QStringLiteral("Unknown carrier") : carrier)
-                    + QStringLiteral(" - ")
-                    + (number.isEmpty() ? QStringLiteral("Unknown number") : number);
-            }
-            g_variant_unref(modem);
-            g_variant_unref(interfaces);
-            break;
-        }
-        g_variant_unref(interfaces);
-    }
-    g_variant_unref(objects);
-    g_variant_unref(reply);
-    return result;
-}
-
 GVariant *call(const char *service, const char *path, const char *interface,
                const char *method, GVariant *parameters, QString *error)
 {
@@ -174,6 +54,36 @@ GVariant *audioCall(const char *method, GVariant *parameters, QString *error)
 {
     return call("org.openwave.Audio", "/org/openwave/Audio",
                 "org.openwave.Audio1", method, parameters, error);
+}
+
+void readCellular(GVariant *dictionary, RadioState *state)
+{
+    gboolean flag = FALSE;
+    if (!g_variant_lookup(dictionary, "cellularModemAvailable", "b", &flag) || !flag)
+        return;
+    state->cellularAvailable = true;
+    guint32 strength = 0;
+    if (g_variant_lookup(dictionary, "cellularStrength", "u", &strength))
+        state->cellularStrength = qBound(0, int(strength), 100);
+    if (!g_variant_lookup(dictionary, "cellularSimPresent", "b", &flag) || !flag) {
+        state->modemLabel = QStringLiteral("NO SIM");
+        return;
+    }
+    const gchar *value = nullptr;
+    QString carrier;
+    if (g_variant_lookup(dictionary, "cellularOperator", "&s", &value))
+        carrier = QString::fromUtf8(value);
+    QString number;
+    QString error;
+    GVariant *reply = connectivityCall("GetCellularNumber", nullptr, &error);
+    if (reply) {
+        g_variant_get(reply, "(&s)", &value);
+        number = QString::fromUtf8(value);
+        g_variant_unref(reply);
+    }
+    state->modemLabel = (carrier.isEmpty() ? QStringLiteral("Unknown carrier") : carrier)
+        + QStringLiteral(" - ")
+        + (number.isEmpty() ? QStringLiteral("Unknown number") : number);
 }
 
 QByteArray readFile(const QString &path)
@@ -263,13 +173,10 @@ void QuickMenuBackend::refresh()
                 state.bluetoothAvailable = flag;
             if (g_variant_lookup(dictionary, "bluetoothAdapterAvailable", "b", &flag))
                 state.bluetoothAvailable = flag;
+            readCellular(dictionary, &state);
             g_variant_unref(dictionary);
             g_variant_unref(reply);
         }
-        const ModemInfo modem = modemInfo();
-        state.modemLabel = modem.label;
-        state.cellularAvailable = modem.available;
-        state.cellularStrength = modem.strength;
         QString audioError;
         reply = audioCall("GetState", nullptr, &audioError);
         if (reply) {
@@ -325,7 +232,9 @@ void QuickMenuBackend::setWifiEnabled(bool enabled)
 {
     if (!m_wifiAvailable)
         return;
-    if (enabled)
+    if (enabled && m_cellularAvailable)
+        m_restoreWifi = true;
+    else if (enabled)
         m_airplaneMode = false;
     m_wifiEnabled = enabled;
     emit changed();
@@ -336,7 +245,9 @@ void QuickMenuBackend::setBluetoothEnabled(bool enabled)
 {
     if (!m_bluetoothAvailable)
         return;
-    if (enabled)
+    if (enabled && m_cellularAvailable)
+        m_restoreBluetooth = true;
+    else if (enabled)
         m_airplaneMode = false;
     m_bluetoothEnabled = enabled;
     emit changed();
@@ -352,6 +263,7 @@ void QuickMenuBackend::setAirplaneMode(bool enabled)
         m_restoreBluetooth = m_bluetoothEnabled;
     }
     m_airplaneMode = enabled;
+    setRadio("SetCellularEnabled", !enabled);
     if (m_wifiAvailable)
         setWifiEnabled(enabled ? false : m_restoreWifi);
     if (m_bluetoothAvailable)

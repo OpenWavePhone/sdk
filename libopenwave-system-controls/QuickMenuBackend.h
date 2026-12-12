@@ -39,7 +39,10 @@ public:
     int brightness() const { return m_brightness; }
     bool hardwareBrightness() const { return !m_backlightPath.isEmpty(); }
     bool softwareBrightnessActive() const { return m_softwareBrightnessActive; }
-    QString modemLabel() const { return m_modemLabel; }
+    QString modemLabel() const
+    {
+        return m_airplaneMode && m_cellularAvailable ? QStringLiteral("Flight Mode") : m_modemLabel;
+    }
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void setPolling(bool enabled);
