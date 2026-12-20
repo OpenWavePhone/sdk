@@ -14,7 +14,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/${_openwave_triple}/OpenWaveSDKTargets.cmake"
 find_dependency(Qt6 6.10 COMPONENTS Quick)
 get_filename_component(OpenWaveSDK_QML_IMPORT_PATH
     "${CMAKE_CURRENT_LIST_DIR}/../../../sysroot/${_openwave_triple}/usr/qml" ABSOLUTE)
-foreach(_component IN ITEMS Theme Controls Application Fonts Prompts FileChooser Applications Wallpaper Time Connectivity SystemControls ApplicationData Xml Identity Permissions ApplicationServices)
+foreach(_component IN ITEMS Theme Controls Application Fonts Prompts FileChooser Applications Wallpaper Time Connectivity SystemControls ApplicationData Xml Identity Permissions ApplicationServices Cover Overlay)
     set(OpenWaveSDK_${_component}_FOUND TRUE)
 endforeach()
 check_required_components(OpenWaveSDK)

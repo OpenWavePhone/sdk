@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="openwave_cover_v1">
+  <copyright>Copyright (c) 2026 Kiyanoush BAYAR. LGPL-3.0.</copyright>
+
+  <interface name="openwave_cover_manager_v1" version="1">
+    <description summary="lets a client describe the cover shown for it in recent apps"/>
+    <request name="destroy" type="destructor"/>
+    <request name="get_cover">
+      <description summary="create the cover of a surface"/>
+      <arg name="id" type="new_id" interface="openwave_cover_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="openwave_cover_v1" version="1">
+    <description summary="the content of one cover">
+      Requests are pending until commit. The compositor draws the cover itself, so it decides how
+      the content looks and may shorten text.
+    </description>
+
+    <enum name="marker">
+      <entry name="none" value="0"/>
+      <entry name="folder" value="1"/>
+      <entry name="file" value="2"/>
+    </enum>
+
+    <enum name="style">
+      <entry name="tinted" value="0" summary="text over the accent colour"/>
+      <entry name="picture" value="1" summary="text over the picture"/>
+      <entry name="page" value="2" summary="a light page showing the picture, or the headline as its title"/>
+      <entry name="list" value="3" summary="the headline followed by rows"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+    <request name="set_style">
+      <arg name="style" type="uint" enum="style"/>
+    </request>
+    <request name="set_text">
+      <arg name="headline" type="string"/>
+      <arg name="detail" type="string"/>
+    </request>
+    <request name="set_accent">
+      <description summary="0xffRRGGBB, or 0 to let the compositor choose"/>
+      <arg name="argb" type="uint"/>
+    </request>
+    <request name="set_picture">
+      <description summary="32-bit xRGB pixels in host byte order, width * 4 bytes per row">
+        At most 600 by 1000 pixels. The compositor copies the pixels before it handles the next request.
+      </description>
+      <arg name="pixels" type="fd"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+    <request name="unset_picture"/>
+    <request name="clear_lines"/>
+    <request name="add_line">
+      <description summary="append a row of the list style">
+        The compositor may show fewer rows than it was given. The value is drawn at the end of the row.
+      </description>
+      <arg name="text" type="string"/>
+      <arg name="value" type="string"/>
+      <arg name="marker" type="uint" enum="marker"/>
+    </request>
+    <request name="commit"/>
+    <event name="refresh">
+      <description summary="the cover is about to be shown">
+        A client with content that is costly to produce, such as a picture, updates it now.
+      </description>
+    </event>
+  </interface>
+</protocol>

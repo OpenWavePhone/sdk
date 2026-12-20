@@ -16,6 +16,7 @@ Each library the SDK builds has its own folder here:
 | `libopenwave-applications` | `Applications` |
 | `libopenwave-connectivity` | `Connectivity` |
 | `libopenwave-controls` | `Controls`; `OpenWave.Controls` QML module |
+| [`libopenwave-cover`](libopenwave-cover/README.md) | `Cover`; `OpenWave.Cover` QML module |
 | `libopenwave-filechooser` | `FileChooser` |
 | `libopenwave-fonts` | `Fonts`, with the font files |
 | `libopenwave-identity` | `Identity` |

@@ -17,6 +17,8 @@ class ConnectivityBackend : public QObject
     Q_PROPERTY(QString activeSsid READ activeSsid NOTIFY changed)
     Q_PROPERTY(QString wifiStatus READ wifiStatus NOTIFY changed)
     Q_PROPERTY(QVariantList networks READ networks NOTIFY changed)
+    Q_PROPERTY(QVariantMap ethernet READ ethernet NOTIFY changed)
+    Q_PROPERTY(QString ethernetStatus READ ethernetStatus NOTIFY changed)
     Q_PROPERTY(QVariantMap savedWifiInfo READ savedWifiInfo NOTIFY changed)
     Q_PROPERTY(bool savedWifiInfoLoading READ savedWifiInfoLoading NOTIFY changed)
     Q_PROPERTY(bool bluetoothAdapterAvailable READ bluetoothAdapterAvailable NOTIFY changed)
@@ -32,6 +34,8 @@ public:
     ~ConnectivityBackend() override;
 
     bool serviceAvailable() const { return m_serviceAvailable; }
+    QVariantMap ethernet() const { return m_ethernet; }
+    QString ethernetStatus() const;
     bool wifiDeviceAvailable() const { return m_wifiDeviceAvailable; }
     bool wifiEnabled() const { return m_wifiEnabled; }
     bool wifiScanAvailable() const { return m_wifiScanAvailable; }
@@ -96,6 +100,7 @@ private:
         QString wifiState;
         QString activeSsid;
         QVariantList networks;
+        QVariantMap ethernet;
         QVariantMap savedWifiInfo;
         QString infoSsid;
         bool applied = false;
@@ -125,6 +130,7 @@ private:
     QString m_wifiState;
     QString m_activeSsid;
     QVariantList m_networks;
+    QVariantMap m_ethernet;
     QVariantMap m_savedWifiInfo;
     QString m_requestedInfoSsid;
     bool m_savedWifiInfoLoading = false;

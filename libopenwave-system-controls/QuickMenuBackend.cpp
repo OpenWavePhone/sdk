@@ -13,6 +13,9 @@ struct RadioState {
     bool wifiAvailable = false;
     bool wifiConnected = false;
     int wifiStrength = 0;
+    bool ethernetAvailable = false;
+    QString ethernetState;
+    QString primaryConnection;
     bool cellularAvailable = false;
     int cellularStrength = 0;
     bool bluetoothEnabled = false;
@@ -167,6 +170,14 @@ void QuickMenuBackend::refresh()
             guint32 wifiStrength = 0;
             if (g_variant_lookup(dictionary, "wifiStrength", "u", &wifiStrength))
                 state.wifiStrength = qBound(0, int(wifiStrength), 100);
+            if (g_variant_lookup(dictionary, "ethernetDeviceAvailable", "b", &flag))
+                state.ethernetAvailable = flag;
+            const gchar *ethernetState = nullptr;
+            if (g_variant_lookup(dictionary, "ethernetState", "&s", &ethernetState))
+                state.ethernetState = QString::fromUtf8(ethernetState);
+            const gchar *primary = nullptr;
+            if (g_variant_lookup(dictionary, "primaryConnection", "&s", &primary))
+                state.primaryConnection = QString::fromUtf8(primary);
             if (g_variant_lookup(dictionary, "bluetoothEnabled", "b", &flag))
                 state.bluetoothEnabled = flag;
             if (g_variant_lookup(dictionary, "bluezAvailable", "b", &flag))
@@ -195,6 +206,9 @@ void QuickMenuBackend::refresh()
             m_wifiAvailable = state.wifiAvailable;
             m_wifiConnected = state.wifiConnected;
             m_wifiStrength = state.wifiStrength;
+            m_ethernetAvailable = state.ethernetAvailable;
+            m_ethernetState = state.ethernetState;
+            m_primaryConnection = state.primaryConnection;
             m_cellularAvailable = state.cellularAvailable;
             m_cellularStrength = state.cellularStrength;
             m_bluetoothEnabled = state.bluetoothEnabled;

@@ -162,6 +162,32 @@ openwave_client(Applications openwave-applications
 openwave_bus(openwave-applications)
 target_link_libraries(openwave-applications PRIVATE openwave-identity)
 target_link_libraries(openwave-applications PUBLIC Qt6::Network)
+find_package(Qt6 6.10 REQUIRED COMPONENTS GuiPrivate WaylandClient)
+openwave_client(Cover openwave-cover
+    "${libraries}/libopenwave-cover/ApplicationCover.cpp" "${libraries}/libopenwave-cover/ApplicationCover.h")
+qt6_generate_wayland_protocol_client_sources(openwave-cover
+    FILES "${libraries}/libopenwave-cover/openwave-cover-v1.xml")
+target_compile_options(openwave-cover PRIVATE -include wayland-client-protocol.h)
+target_include_directories(openwave-cover PUBLIC "$<BUILD_INTERFACE:${libraries}/libopenwave-cover>")
+target_link_libraries(openwave-cover PUBLIC Qt6::Gui Qt6::Qml PRIVATE Qt6::GuiPrivate Qt6::WaylandClient)
+openwave_qml_module(Cover openwave-cover OpenWave/Cover)
+install(FILES "${libraries}/libopenwave-cover/ApplicationCover.h" DESTINATION include/OpenWave)
+install(FILES "${libraries}/libopenwave-cover/openwave-cover-v1.xml" DESTINATION share/openwave/protocols)
+
+find_package(Qt6 6.10 REQUIRED COMPONENTS WaylandClientPrivate)
+openwave_client(Overlay openwave-overlay
+    "${libraries}/libopenwave-overlay/Overlay.cpp" "${libraries}/libopenwave-overlay/Overlay.h"
+    "${libraries}/libopenwave-overlay/OverlaySurface.cpp" "${libraries}/libopenwave-overlay/OverlaySurface.h")
+qt6_generate_wayland_protocol_client_sources(openwave-overlay
+    FILES "${libraries}/libopenwave-overlay/wlr-layer-shell-unstable-v1.xml")
+target_compile_options(openwave-overlay PRIVATE -include wayland-client-protocol.h)
+target_include_directories(openwave-overlay PRIVATE "${libraries}/libopenwave-permissions")
+target_include_directories(openwave-overlay PUBLIC "$<BUILD_INTERFACE:${libraries}/libopenwave-overlay>")
+target_link_libraries(openwave-overlay PUBLIC Qt6::Qml Qt6::Quick
+    PRIVATE Qt6::GuiPrivate Qt6::WaylandClientPrivate openwave-permissions)
+openwave_qml_module(Overlay openwave-overlay OpenWave/Overlay)
+install(FILES "${libraries}/libopenwave-overlay/Overlay.h" DESTINATION include/OpenWave)
+
 openwave_client(Wallpaper openwave-wallpaper
     "${libraries}/libopenwave-wallpaper/WallpaperClient.cpp" "${libraries}/libopenwave-wallpaper/WallpaperClient.h")
 openwave_bus(openwave-wallpaper)

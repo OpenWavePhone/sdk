@@ -37,6 +37,7 @@ public:
     void clearApplicationDefaults(const QString &appId, Completion completion);
     void activate(const QString &appId, Completion completion);
     void terminate(const QString &appId, Completion completion);
+    void queryPermission(const QString &appId, const QString &permission, Completion completion);
     void call(const QString &method, const QVariantList &arguments, Completion completion);
 signals:
     void applicationStarted(const QString &appId, quint32 pid);
@@ -45,6 +46,8 @@ signals:
     void applicationStateChanged(const QString &appId, const QString &state, quint32 pid, const QString &error);
     void activationRequested(const QString &appId, quint32 pid);
     void androidForegroundChanged(const QString &appId, const QStringList &order);
+    void androidInputChanged(bool shown, bool numeric, bool secret);
+    void androidBackHome();
     void launchRequested(const QString &ticket, const QString &appId, const QStringList &arguments);
     void operationFailed(const QString &appId, const QString &error);
     void registryChanged();

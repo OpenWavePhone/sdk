@@ -145,6 +145,8 @@ struct ApplicationsClient::Transport {
             else if (signal == "ApplicationStateChanged") emit client->applicationStateChanged(id, values.value(1).toString(), values.value(2).toUInt(), values.value(3).toString());
             else if (signal == "ActivationRequested") emit client->activationRequested(id, values.value(1).toUInt());
             else if (signal == "AndroidForegroundChanged") emit client->androidForegroundChanged(id, values.value(1).toStringList());
+            else if (signal == "AndroidInputChanged") emit client->androidInputChanged(values.value(0).toBool(), values.value(1).toBool(), values.value(2).toBool());
+            else if (signal == "AndroidBackHome") emit client->androidBackHome();
             else if (signal == "LaunchRequested") emit client->launchRequested(id, values.value(1).toString(), values.value(2).toStringList());
             else if (signal == "OperationFailed") emit client->operationFailed(id, values.value(1).toString());
             else if (signal == "RegistryChanged") emit client->registryChanged();
@@ -209,6 +211,29 @@ struct ApplicationsClient::Transport {
 
 ApplicationsClient::ApplicationsClient(QObject *parent) : QObject(parent), m_transport(std::make_unique<Transport>(this)) {}
 ApplicationsClient::~ApplicationsClient() = default;
+void ApplicationsClient::queryPermission(const QString &appId, const QString &permission, Completion completion)
+{
+    struct Request { Transport *transport; QString appId, permission; Completion completion; };
+    auto *request = new Request{m_transport.get(), appId, permission, std::move(completion)};
+    GSource *source = g_idle_source_new();
+    g_source_set_callback(source, [](gpointer data) -> gboolean {
+        auto *request = static_cast<Request *>(data); auto *transport = request->transport;
+        QString error; QVariantList values; GError *failure = nullptr;
+        char *broker = transport->bus
+            ? openwave_service_owner(transport->bus, "org.openwave.Permissions", "/run/openwave/permissiond.pid", &failure) : nullptr;
+        if (broker) {
+            GVariant *reply = transport->rpc(broker, "/org/openwave/Permissions", "org.openwave.Permissions1", "QueryApplication",
+                g_variant_new("(ss)", request->appId.toUtf8().constData(), request->permission.toUtf8().constData()), &error);
+            if (reply) { values = decode(reply).toList(); g_variant_unref(reply); }
+        } else {
+            error = failure ? QString::fromUtf8(failure->message) : QStringLiteral("The permission service is unavailable.");
+        }
+        g_free(broker); g_clear_error(&failure);
+        QMetaObject::invokeMethod(transport->client, [completion = request->completion, values, error] { completion(values, error); }, Qt::QueuedConnection);
+        return G_SOURCE_REMOVE;
+    }, request, [](gpointer data) { delete static_cast<Request *>(data); });
+    g_source_attach(source, m_transport->context); g_source_unref(source);
+}
 void ApplicationsClient::call(const QString &method, const QVariantList &arguments, Completion completion)
 {
     struct Request { Transport *transport; QString method; QVariantList arguments; Completion completion; };

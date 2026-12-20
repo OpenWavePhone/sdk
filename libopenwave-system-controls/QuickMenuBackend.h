@@ -11,6 +11,9 @@ class QuickMenuBackend : public QObject
     Q_PROPERTY(bool wifiAvailable READ wifiAvailable NOTIFY changed)
     Q_PROPERTY(bool wifiConnected READ wifiConnected NOTIFY changed)
     Q_PROPERTY(int wifiStrength READ wifiStrength NOTIFY changed)
+    Q_PROPERTY(bool ethernetAvailable READ ethernetAvailable NOTIFY changed)
+    Q_PROPERTY(QString ethernetState READ ethernetState NOTIFY changed)
+    Q_PROPERTY(QString primaryConnection READ primaryConnection NOTIFY changed)
     Q_PROPERTY(bool cellularAvailable READ cellularAvailable NOTIFY changed)
     Q_PROPERTY(int cellularStrength READ cellularStrength NOTIFY changed)
     Q_PROPERTY(bool bluetoothEnabled READ bluetoothEnabled NOTIFY changed)
@@ -30,6 +33,9 @@ public:
     bool wifiAvailable() const { return m_wifiAvailable; }
     bool wifiConnected() const { return m_wifiConnected; }
     int wifiStrength() const { return m_wifiStrength; }
+    bool ethernetAvailable() const { return m_ethernetAvailable; }
+    QString ethernetState() const { return m_ethernetState; }
+    QString primaryConnection() const { return m_primaryConnection; }
     bool cellularAvailable() const { return m_cellularAvailable; }
     int cellularStrength() const { return m_cellularStrength; }
     bool bluetoothEnabled() const { return m_bluetoothEnabled; }
@@ -67,6 +73,9 @@ private:
     bool m_wifiAvailable = false;
     bool m_wifiConnected = false;
     int m_wifiStrength = 0;
+    bool m_ethernetAvailable = false;
+    QString m_ethernetState;
+    QString m_primaryConnection;
     bool m_cellularAvailable = false;
     int m_cellularStrength = 0;
     bool m_bluetoothEnabled = false;

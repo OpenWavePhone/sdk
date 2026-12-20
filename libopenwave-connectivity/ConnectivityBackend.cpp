@@ -12,6 +12,49 @@ constexpr auto busName = "org.openwave.Connectivity";
 constexpr auto objectPath = "/org/openwave/Connectivity";
 constexpr auto interfaceName = "org.openwave.Connectivity1";
 
+QVariantMap parseEthernet(GVariant *state)
+{
+    QVariantMap ethernet;
+    gboolean flag = FALSE;
+    const gchar *text = nullptr;
+    guint32 number = 0;
+    ethernet.insert(QStringLiteral("available"),
+                    g_variant_lookup(state, "ethernetDeviceAvailable", "b", &flag) && flag);
+    ethernet.insert(QStringLiteral("state"),
+                    g_variant_lookup(state, "ethernetState", "&s", &text)
+                        ? QString::fromUtf8(text) : QStringLiteral("Unavailable"));
+    text = nullptr;
+    ethernet.insert(QStringLiteral("interface"),
+                    g_variant_lookup(state, "ethernetInterface", "&s", &text)
+                        ? QString::fromUtf8(text) : QString());
+    ethernet.insert(QStringLiteral("speed"),
+                    g_variant_lookup(state, "ethernetSpeed", "u", &number) ? number : 0u);
+    text = nullptr;
+    ethernet.insert(QStringLiteral("ipv4Address"),
+                    g_variant_lookup(state, "ethernetIpv4Address", "&s", &text)
+                        ? QString::fromUtf8(text) : QString());
+    text = nullptr;
+    ethernet.insert(QStringLiteral("gateway"),
+                    g_variant_lookup(state, "ethernetGateway", "&s", &text)
+                        ? QString::fromUtf8(text) : QString());
+    QStringList servers;
+    GVariant *dns = g_variant_lookup_value(state, "ethernetDnsServers", G_VARIANT_TYPE("as"));
+    if (dns) {
+        GVariantIter iterator;
+        g_variant_iter_init(&iterator, dns);
+        const gchar *server = nullptr;
+        while (g_variant_iter_next(&iterator, "&s", &server))
+            servers.append(QString::fromUtf8(server));
+        g_variant_unref(dns);
+    }
+    ethernet.insert(QStringLiteral("dnsServers"), servers);
+    text = nullptr;
+    ethernet.insert(QStringLiteral("primary"),
+                    g_variant_lookup(state, "primaryConnection", "&s", &text)
+                        ? QString::fromUtf8(text) : QString());
+    return ethernet;
+}
+
 GVariant *call(GDBusConnection *bus, const char *method,
                GVariant *parameters, QString *error, int timeout = 15000,
                bool *scanDeferred = nullptr, QString *remoteError = nullptr)
@@ -82,6 +125,28 @@ ConnectivityBackend::ConnectivityBackend(QObject *parent) : QObject(parent)
 ConnectivityBackend::~ConnectivityBackend()
 {
     m_pool.waitForDone();
+}
+
+QString ConnectivityBackend::ethernetStatus() const
+{
+    if (!m_serviceAvailable)
+        return QStringLiteral("Connectivity service unavailable.");
+    if (!m_ethernet.value(QStringLiteral("available")).toBool())
+        return QStringLiteral("No Ethernet adapter found.");
+    const QString state = m_ethernet.value(QStringLiteral("state")).toString();
+    if (state == QStringLiteral("Connected")) {
+        const uint speed = m_ethernet.value(QStringLiteral("speed")).toUInt();
+        if (speed == 0)
+            return QStringLiteral("Connected");
+        if (speed >= 1000 && speed % 1000 == 0)
+            return QStringLiteral("Connected, %1 Gbit/s").arg(speed / 1000);
+        return QStringLiteral("Connected, %1 Mbit/s").arg(speed);
+    }
+    if (state == QStringLiteral("Connecting"))
+        return QStringLiteral("Connecting…");
+    if (state == QStringLiteral("NoCable"))
+        return QStringLiteral("No cable");
+    return QStringLiteral("Not connected");
 }
 
 QString ConnectivityBackend::wifiStatus() const
@@ -318,6 +383,7 @@ void ConnectivityBackend::apply(const Result &result, Operation operation, const
     m_wifiScanAvailable = result.wifiScanAvailable && !result.scanDeferred;
     m_wifiState = result.wifiState;
     m_activeSsid = result.activeSsid;
+    m_ethernet = result.ethernet;
     m_bluetoothAdapterAvailable = result.bluetoothAdapterAvailable;
     m_bluetoothEnabled = result.bluetoothEnabled;
     m_bluetoothDiscovering = result.bluetoothDiscovering;
@@ -519,6 +585,7 @@ ConnectivityBackend::Result ConnectivityBackend::execute(
                 && result.wifiState != QStringLiteral("Connecting");
         if (g_variant_lookup(state, "activeSsid", "&s", &text))
             result.activeSsid = QString::fromUtf8(text);
+        result.ethernet = parseEthernet(state);
         if (g_variant_lookup(state, "bluetoothAdapterAvailable", "b", &value))
             result.bluetoothAdapterAvailable = value;
         if (g_variant_lookup(state, "bluetoothEnabled", "b", &value))
