@@ -19,6 +19,12 @@ named above:
    different from the original, and must not misrepresent the origin of this
    material.
 
+As an alternative to the terms above, libopenwave-identity/OpenWaveIdentity.c
+and libopenwave-identity/OpenWaveIdentity.h may also be used under the terms of
+the GNU General Public License as published by the Free Software Foundation,
+either version 2 of the License, or (at your option) any later version, without
+the additional terms above.
+
 Third-party material keeps its own license and is not covered by the terms above:
 
 - Source Sans Pro fonts: SIL Open Font License 1.1
