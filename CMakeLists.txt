@@ -219,8 +219,10 @@ openwave_client(Connectivity openwave-connectivity
 openwave_bus(openwave-connectivity)
 openwave_client(SystemControls openwave-system-controls
     "${libraries}/libopenwave-system-controls/QuickMenuBackend.cpp"
-    "${libraries}/libopenwave-system-controls/QuickMenuBackend.h")
+    "${libraries}/libopenwave-system-controls/QuickMenuBackend.h"
+    "${libraries}/libopenwave-system-controls/HalfBacklight.cpp")
 openwave_bus(openwave-system-controls)
+target_link_libraries(openwave-system-controls PRIVATE openwave-half)
 add_library(openwave-application-services INTERFACE)
 set_target_properties(openwave-application-services PROPERTIES EXPORT_NAME ApplicationServices)
 target_link_libraries(openwave-application-services INTERFACE openwave-applications openwave-permissions openwave-filechooser openwave-prompts)
@@ -240,6 +242,7 @@ install(FILES
     "${libraries}/libopenwave-time/TimeBackend.h" "${libraries}/libopenwave-application-data/application-data.h" "${libraries}/libopenwave-application-data/preferences.h"
     "${libraries}/libopenwave-connectivity/ConnectivityBackend.h"
     "${libraries}/libopenwave-system-controls/QuickMenuBackend.h"
+    "${libraries}/libopenwave-system-controls/HalfBacklight.h"
     DESTINATION include/OpenWave)
 install(CODE "
     file(MAKE_DIRECTORY \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${api_includedir}\")

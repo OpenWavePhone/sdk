@@ -23,6 +23,7 @@ struct RadioState {
     int volume = 40;
     bool audioRead = false;
     QString modemLabel = QStringLiteral("NO MODEM");
+    HalfBacklightState backlight;
 };
 
 GVariant *call(const char *service, const char *path, const char *interface,
@@ -103,6 +104,18 @@ QuickMenuBackend::QuickMenuBackend(QObject *parent) : QObject(parent)
     connect(&m_pollTimer, &QTimer::timeout, this, &QuickMenuBackend::refresh);
     m_pollTimer.start();
     QTimer::singleShot(0, this, &QuickMenuBackend::refresh);
+    m_brightnessTimer.setSingleShot(true);
+    m_brightnessTimer.setInterval(70);
+    connect(&m_brightnessTimer, &QTimer::timeout, this, [this] {
+        const std::string device = m_halfDevice;
+        const qint64 value = qMax<qint64>(1, m_halfMaximum * m_brightness / 100);
+        m_pool.start([this, device, value] {
+            if (!m_half.write(device, value))
+                QMetaObject::invokeMethod(this, [this] {
+                    emit operationFailed(QStringLiteral("Could not set display brightness."));
+                }, Qt::QueuedConnection);
+        });
+    });
     m_volumeTimer.setSingleShot(true);
     m_volumeTimer.setInterval(70);
     connect(&m_volumeTimer, &QTimer::timeout, this, [this] {
@@ -155,6 +168,7 @@ void QuickMenuBackend::refresh()
     m_refreshPending = true;
     m_pool.start([this] {
         RadioState state;
+        state.backlight = m_half.read();
         QString error;
         GVariant *reply = connectivityCall("GetState", nullptr, &error);
         if (reply) {
@@ -214,6 +228,11 @@ void QuickMenuBackend::refresh()
             m_bluetoothEnabled = state.bluetoothEnabled;
             m_bluetoothAvailable = state.bluetoothAvailable;
             m_modemLabel = state.modemLabel;
+            m_halfService = state.backlight.service;
+            m_halfDevice = state.backlight.device;
+            m_halfMaximum = state.backlight.maximum;
+            if (!m_halfDevice.empty() && !m_brightnessTimer.isActive())
+                m_brightness = qBound(1, qRound(100.0 * state.backlight.value / m_halfMaximum), 100);
             if (state.audioRead && !m_volumeTimer.isActive())
                 m_volume = state.volume;
             emit changed();
@@ -302,7 +321,10 @@ void QuickMenuBackend::setBrightness(int brightness)
     if (m_brightness == brightness)
         return;
     m_brightness = brightness;
-    if (hardwareBrightness()) {
+    if (m_halfService && !m_halfDevice.empty()) {
+        if (!m_brightnessTimer.isActive())
+            m_brightnessTimer.start();
+    } else if (hardwareBrightness()) {
         QFile file(m_backlightPath + QStringLiteral("/brightness"));
         if (file.open(QIODevice::WriteOnly))
             file.write(QByteArray::number(qMax(1, m_maxBrightness * brightness / 100)));

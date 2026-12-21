@@ -1,5 +1,7 @@
 #pragma once
 
+#include "HalfBacklight.h"
+
 #include <QObject>
 #include <QThreadPool>
 #include <QTimer>
@@ -21,7 +23,7 @@ class QuickMenuBackend : public QObject
     Q_PROPERTY(bool airplaneMode READ airplaneMode NOTIFY changed)
     Q_PROPERTY(int volume READ volume NOTIFY changed)
     Q_PROPERTY(int brightness READ brightness NOTIFY changed)
-    Q_PROPERTY(bool hardwareBrightness READ hardwareBrightness CONSTANT)
+    Q_PROPERTY(bool hardwareBrightness READ hardwareBrightness NOTIFY changed)
     Q_PROPERTY(bool softwareBrightnessActive READ softwareBrightnessActive NOTIFY changed)
     Q_PROPERTY(QString modemLabel READ modemLabel NOTIFY changed)
 
@@ -43,7 +45,7 @@ public:
     bool airplaneMode() const { return m_airplaneMode; }
     int volume() const { return m_volume; }
     int brightness() const { return m_brightness; }
-    bool hardwareBrightness() const { return !m_backlightPath.isEmpty(); }
+    bool hardwareBrightness() const { return m_halfService ? !m_halfDevice.empty() : !m_backlightPath.isEmpty(); }
     bool softwareBrightnessActive() const { return m_softwareBrightnessActive; }
     QString modemLabel() const
     {
@@ -88,5 +90,10 @@ private:
     QString m_backlightPath;
     int m_maxBrightness = 0;
     bool m_softwareBrightnessActive = false;
+    HalfBacklight m_half;
+    QTimer m_brightnessTimer;
+    std::string m_halfDevice;
+    qint64 m_halfMaximum = 0;
+    bool m_halfService = false;
     QString m_modemLabel = QStringLiteral("NO MODEM");
 };
