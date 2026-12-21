@@ -42,6 +42,24 @@ target_link_libraries(openwave-identity PUBLIC openwave-xml PRIVATE "${OPENWAVE_
 target_include_directories(openwave-identity PUBLIC "$<BUILD_INTERFACE:${libraries}/libopenwave-identity>")
 install(TARGETS openwave-identity EXPORT OpenWaveSDKTargets LIBRARY DESTINATION "${api_libdir}")
 install(FILES "${libraries}/libopenwave-identity/OpenWaveIdentity.h" DESTINATION include/OpenWave)
+add_library(openwave-half SHARED "${libraries}/libopenwave-half/OpenWaveHalf.c"
+    "${libraries}/libopenwave-half/half-common.c")
+add_library(OpenWave::Half ALIAS openwave-half)
+set_target_properties(openwave-half PROPERTIES EXPORT_NAME Half VERSION ${PROJECT_VERSION} SOVERSION 0 AUTOMOC OFF
+    C_STANDARD 11 C_EXTENSIONS ON C_VISIBILITY_PRESET hidden BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH "$ORIGIN;$ORIGIN/../lib;$ORIGIN/../lib64"
+    LINK_DEPENDS "${libraries}/libopenwave-half/half.map")
+target_compile_options(openwave-half PRIVATE -Wall -Wextra -Werror)
+target_include_directories(openwave-half PUBLIC
+    "$<BUILD_INTERFACE:${libraries}/libopenwave-half/include>"
+    "$<INSTALL_INTERFACE:include>")
+target_include_directories(openwave-half PRIVATE
+    "${CMAKE_SYSROOT}/usr/include/glib-2.0"
+    "${CMAKE_SYSROOT}/usr/lib64/glib-2.0/include")
+target_link_libraries(openwave-half PRIVATE openwave-identity gio-2.0 gobject-2.0 glib-2.0)
+target_link_options(openwave-half PRIVATE "LINKER:--version-script=${libraries}/libopenwave-half/half.map")
+install(TARGETS openwave-half EXPORT OpenWaveSDKTargets LIBRARY DESTINATION "${api_libdir}")
+install(DIRECTORY "${libraries}/libopenwave-half/include/OpenWave/" DESTINATION include/OpenWave)
 install(DIRECTORY "${libraries}/../dbus/interfaces/"
     DESTINATION "sysroot/${OPENWAVE_TARGET_TRIPLE}/usr/share/dbus-1/interfaces"
     FILES_MATCHING PATTERN "*.xml")

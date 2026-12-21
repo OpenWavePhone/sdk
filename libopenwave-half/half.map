@@ -1,0 +1,34 @@
+HALF_1.0 {
+global:
+    half_subsystem_name;
+    half_subsystem_from_name;
+    half_strerror;
+    half_client_new;
+    half_client_free;
+    half_client_error_detail;
+    half_client_version;
+    half_get_status;
+    half_list_backends;
+    half_list_devices;
+    half_get_device;
+    half_list_capabilities;
+    half_get_diagnostics;
+    half_control;
+    half_open_stream;
+    half_subscribe;
+    half_unsubscribe;
+    half_get_fd;
+    half_dispatch;
+    half_list_size;
+    half_list_at;
+    half_list_free;
+    half_record_size;
+    half_record_key;
+    half_record_get_string;
+    half_record_get_integer;
+    half_record_get_boolean;
+    half_record_get_number;
+    half_record_text;
+local:
+    *;
+};
