@@ -21,8 +21,8 @@ permissions.requestPermissionAsync(QStringLiteral("files.read"),
 Callbacks run on the client's Qt thread. Transport work runs on its worker
 context; application requests never supply an identity. QML uses the existing
 PermissionClient model and signals. Administrative methods still require the
-supervised Settings leader and cannot be authorized by an application-supplied
-identifier.
+supervised Settings leader and do not accept an identifier sent by an
+application.
 
 ## Lifecycle coordination
 
@@ -38,7 +38,7 @@ ApplicationRemoved. They are never broadcast to applications.
 permissiond authenticates appd's unique bus owner using the supervisor identity
 record. Its in-memory snapshot is derived from appd, not a second persistent
 identity database. Duplicate snapshot-era events are ignored; gaps or appd loss
-cause a fail-closed restart and a new snapshot. appd never synchronously calls
+make permissiond restart and take a new snapshot. appd never synchronously calls
 permissiond, avoiding an identity-resolution dependency cycle.
 
 Termination cancels pending requests and undelivered file leases for the exact
@@ -72,7 +72,7 @@ Policies remain in `/var/lib/openwave/permissions/<uid>/policies.json`, with
 protected ownership, version validation, atomic replacement and fsync. Optional
 instance and applicationDigest fields extend the existing schema. Decisions are
 serialized on permissiond's GLib main context. Corrupt or unsafe stores prevent
-service startup; protected broker requests then fail closed.
+service startup; requests for protected features are then denied.
 
 Settings -> Apps -> Permissions shows verified declarations and observed
 requests. Unsupported capabilities are visible but cannot be granted. Settings
