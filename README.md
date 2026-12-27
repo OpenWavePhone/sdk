@@ -138,7 +138,8 @@ meson setup build source --cross-file /path/to/toolchain/cmake/openwave-x86_64.i
 ARM64 needs its own populated `sysroot/aarch64-unknown-openwave`, target Qt and API
 libraries. The export script accepts `--target aarch64-unknown-openwave --source
 /path/to/arm64-installation` and generates a separate CMake/Meson profile. It does
-not manufacture an ARM64 sysroot from x86_64 files. ARM64 is not yet built or tested.
+not manufacture an ARM64 sysroot from x86_64 files. The GN build can produce the ARM64
+sysroot (see "ARM64" in `build/README.md`); no ARM64 SDK has been exported or tested yet.
 
 SDK library sources are in `userspace/sdk/` in the OpenWave repository, with the CMake
 package template in `userspace/sdk/cmake/`. SDK package metadata and headers are relocatable; re-exporting preserves
