@@ -25,9 +25,10 @@ AbstractButton {
 
     contentItem: Row {
         id: content
+        readonly property bool hasIcon: control.iconSource.toString().length > 0
         spacing: 14
         Image {
-            visible: !!control.iconSource
+            visible: content.hasIcon
             source: control.iconSource
             sourceSize.width: 30
             sourceSize.height: 30
@@ -37,7 +38,7 @@ AbstractButton {
             fillMode: Image.PreserveAspectFit
         }
         Column {
-            width: parent.width - (control.showChevron ? 26 : 0) - (control.iconSource ? 44 : 0)
+            width: parent.width - (control.showChevron ? 26 : 0) - (content.hasIcon ? 44 : 0)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Text {
