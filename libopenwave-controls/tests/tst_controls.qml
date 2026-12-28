@@ -125,6 +125,28 @@ TestCase {
         compare(control.displayText, "Violet")
     }
 
+    function test_listItemOptionalIcon() {
+        const control = createTemporaryObject(listItemComponent, testWindow.contentItem, {width: 320})
+        verify(control !== null)
+        const row = control.contentItem
+        const icon = row.children[0]
+        const labels = row.children[1]
+        row.forceLayout()
+        compare(labels.x, 0)
+        const fullWidth = labels.width
+
+        control.iconSource = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Ccircle cx='15' cy='15' r='12'/%3E%3C/svg%3E"
+        row.forceLayout()
+        verify(icon.visible)
+        compare(labels.x, icon.width + row.spacing)
+        compare(labels.width, fullWidth - labels.x)
+
+        control.iconSource = ""
+        row.forceLayout()
+        compare(labels.x, 0)
+        compare(labels.width, fullWidth)
+    }
+
     function test_listItemActivationAndAccessibility() {
         const control = createTemporaryObject(listItemComponent, testWindow.contentItem, {x: 20, y: 520})
         verify(control !== null)
