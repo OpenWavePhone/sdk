@@ -19,6 +19,9 @@ class ConnectivityBackend : public QObject
     Q_PROPERTY(QVariantList networks READ networks NOTIFY changed)
     Q_PROPERTY(QVariantMap ethernet READ ethernet NOTIFY changed)
     Q_PROPERTY(QString ethernetStatus READ ethernetStatus NOTIFY changed)
+    Q_PROPERTY(QVariantMap mobileData READ mobileData NOTIFY changed)
+    Q_PROPERTY(QString mobileDataStatus READ mobileDataStatus NOTIFY changed)
+    Q_PROPERTY(QVariantMap accessPoint READ accessPoint NOTIFY changed)
     Q_PROPERTY(QVariantMap savedWifiInfo READ savedWifiInfo NOTIFY changed)
     Q_PROPERTY(bool savedWifiInfoLoading READ savedWifiInfoLoading NOTIFY changed)
     Q_PROPERTY(bool bluetoothAdapterAvailable READ bluetoothAdapterAvailable NOTIFY changed)
@@ -36,6 +39,9 @@ public:
     bool serviceAvailable() const { return m_serviceAvailable; }
     QVariantMap ethernet() const { return m_ethernet; }
     QString ethernetStatus() const;
+    QVariantMap mobileData() const { return m_mobileData; }
+    QString mobileDataStatus() const;
+    QVariantMap accessPoint() const { return m_accessPoint; }
     bool wifiDeviceAvailable() const { return m_wifiDeviceAvailable; }
     bool wifiEnabled() const { return m_wifiEnabled; }
     bool wifiScanAvailable() const { return m_wifiScanAvailable; }
@@ -68,6 +74,10 @@ public:
                                           const QString &address, int prefix,
                                           const QString &gateway, bool manualDns,
                                           const QStringList &dns);
+    Q_INVOKABLE void setMobileDataEnabled(bool enabled);
+    Q_INVOKABLE void setMobileDataRoaming(bool allowed);
+    Q_INVOKABLE void loadAccessPoint();
+    Q_INVOKABLE void saveAccessPoint(const QString &name, const QString &user, const QString &password);
     Q_INVOKABLE void setDeviceName(const QString &name);
     Q_INVOKABLE void setBluetoothEnabled(bool enabled);
     Q_INVOKABLE void startBluetoothDiscovery();
@@ -84,10 +94,12 @@ signals:
     void scanDeferred();
     void networkAdded();
     void configurationSaved(bool applied);
+    void accessPointSaved();
 
 private:
     enum class Operation { Refresh, Scan, Enable, Connect, Add, Disconnect, Forget,
-                           SavedInfo, SaveIp, SetName, BluetoothEnable,
+                           SavedInfo, SaveIp, SetName, MobileData, MobileRoaming,
+                           AccessPoint, SaveAccessPoint, BluetoothEnable,
                            BluetoothDiscover, BluetoothStopDiscovery,
                            BluetoothPair, BluetoothConnect, BluetoothDisconnect,
                            BluetoothRename, BluetoothForget };
@@ -101,6 +113,8 @@ private:
         QString activeSsid;
         QVariantList networks;
         QVariantMap ethernet;
+        QVariantMap mobileData;
+        QVariantMap accessPoint;
         QVariantMap savedWifiInfo;
         QString infoSsid;
         bool applied = false;
@@ -131,6 +145,8 @@ private:
     QString m_activeSsid;
     QVariantList m_networks;
     QVariantMap m_ethernet;
+    QVariantMap m_mobileData;
+    QVariantMap m_accessPoint;
     QVariantMap m_savedWifiInfo;
     QString m_requestedInfoSsid;
     bool m_savedWifiInfoLoading = false;

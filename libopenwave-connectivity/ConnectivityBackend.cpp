@@ -55,6 +55,32 @@ QVariantMap parseEthernet(GVariant *state)
     return ethernet;
 }
 
+QVariantMap parseMobileData(GVariant *state)
+{
+    QVariantMap mobile;
+    gboolean flag = FALSE;
+    guint32 number = 0;
+    const gchar *text = nullptr;
+    mobile.insert(QStringLiteral("modem"),
+                  g_variant_lookup(state, "cellularModemAvailable", "b", &flag) && flag);
+    mobile.insert(QStringLiteral("sim"),
+                  g_variant_lookup(state, "cellularSimPresent", "b", &flag) && flag);
+    mobile.insert(QStringLiteral("operator"),
+                  g_variant_lookup(state, "cellularOperator", "&s", &text)
+                      ? QString::fromUtf8(text) : QString());
+    mobile.insert(QStringLiteral("strength"),
+                  g_variant_lookup(state, "cellularStrength", "u", &number) ? number : 0u);
+    mobile.insert(QStringLiteral("state"),
+                  g_variant_lookup(state, "mobileDataState", "&s", &text)
+                      ? QString::fromUtf8(text) : QStringLiteral("Unavailable"));
+    mobile.insert(QStringLiteral("roaming"),
+                  g_variant_lookup(state, "mobileDataRoaming", "b", &flag) && flag);
+    mobile.insert(QStringLiteral("inUse"),
+                  g_variant_lookup(state, "primaryConnection", "&s", &text)
+                      && qstrcmp(text, "cellular") == 0);
+    return mobile;
+}
+
 GVariant *call(GDBusConnection *bus, const char *method,
                GVariant *parameters, QString *error, int timeout = 15000,
                bool *scanDeferred = nullptr, QString *remoteError = nullptr)
@@ -147,6 +173,30 @@ QString ConnectivityBackend::ethernetStatus() const
     if (state == QStringLiteral("NoCable"))
         return QStringLiteral("No cable");
     return QStringLiteral("Not connected");
+}
+
+QString ConnectivityBackend::mobileDataStatus() const
+{
+    if (!m_serviceAvailable)
+        return QStringLiteral("Connectivity service unavailable.");
+    if (!m_mobileData.value(QStringLiteral("modem")).toBool())
+        return QStringLiteral("No modem found.");
+    if (!m_mobileData.value(QStringLiteral("sim")).toBool())
+        return QStringLiteral("No SIM card.");
+    const QString state = m_mobileData.value(QStringLiteral("state")).toString();
+    if (state == QStringLiteral("Off"))
+        return QStringLiteral("Mobile data is off.");
+    if (state == QStringLiteral("NoAccessPoint"))
+        return QStringLiteral("Enter your operator's access point to connect.");
+    if (state == QStringLiteral("Waiting"))
+        return QStringLiteral("Waiting for the network.");
+    if (state == QStringLiteral("Connecting"))
+        return QStringLiteral("Connecting…");
+    if (state == QStringLiteral("Connected"))
+        return m_mobileData.value(QStringLiteral("inUse")).toBool()
+            ? QStringLiteral("Connected")
+            : QStringLiteral("Connected. Wi-Fi or Ethernet is used first.");
+    return QStringLiteral("This modem has no mobile data.");
 }
 
 QString ConnectivityBackend::wifiStatus() const
@@ -264,6 +314,27 @@ void ConnectivityBackend::saveSavedWifiIpConfig(const QString &ssid, bool manual
            {QStringLiteral("dns"), dns}});
 }
 
+void ConnectivityBackend::setMobileDataEnabled(bool enabled)
+{
+    start(Operation::MobileData, {}, {}, enabled);
+}
+
+void ConnectivityBackend::setMobileDataRoaming(bool allowed)
+{
+    start(Operation::MobileRoaming, {}, {}, allowed);
+}
+
+void ConnectivityBackend::loadAccessPoint()
+{
+    start(Operation::AccessPoint);
+}
+
+void ConnectivityBackend::saveAccessPoint(const QString &name, const QString &user, const QString &password)
+{
+    start(Operation::SaveAccessPoint, name.trimmed(), password, false,
+          {{QStringLiteral("user"), user.trimmed()}});
+}
+
 void ConnectivityBackend::setDeviceName(const QString &name)
 {
     start(Operation::SetName, name);
@@ -340,6 +411,9 @@ void ConnectivityBackend::start(Operation operation, const QString &ssid,
                                 const QVariantMap &config)
 {
     if (m_inFlight) {
+        // Only one can wait, and reading the access point must not push out what the user did.
+        if (operation == Operation::AccessPoint && m_hasQueuedAction)
+            return;
         if (operation != Operation::Refresh) {
             m_hasQueuedAction = true;
             m_queuedAction = operation;
@@ -384,6 +458,11 @@ void ConnectivityBackend::apply(const Result &result, Operation operation, const
     m_wifiState = result.wifiState;
     m_activeSsid = result.activeSsid;
     m_ethernet = result.ethernet;
+    m_mobileData = result.mobileData;
+    if (m_mobileData.value(QStringLiteral("state"), QStringLiteral("Unavailable")) == QStringLiteral("Unavailable"))
+        m_accessPoint.clear();
+    else if (!result.accessPoint.isEmpty())
+        m_accessPoint = result.accessPoint;
     m_bluetoothAdapterAvailable = result.bluetoothAdapterAvailable;
     m_bluetoothEnabled = result.bluetoothEnabled;
     m_bluetoothDiscovering = result.bluetoothDiscovering;
@@ -420,13 +499,15 @@ void ConnectivityBackend::apply(const Result &result, Operation operation, const
     emit changed();
     if (result.scanDeferred)
         emit scanDeferred();
-    if (!result.error.isEmpty() && operation != Operation::Refresh &&
+    if (!result.error.isEmpty() && operation != Operation::Refresh && operation != Operation::AccessPoint &&
         (operation != Operation::SavedInfo || result.infoSsid == m_requestedInfoSsid))
         emit errorOccurred(result.error);
     if (operation == Operation::Add && result.error.isEmpty())
         emit networkAdded();
     if (operation == Operation::SaveIp && result.error.isEmpty())
         emit configurationSaved(result.applied);
+    if (operation == Operation::SaveAccessPoint && result.error.isEmpty())
+        emit accessPointSaved();
     if (m_hasQueuedAction) {
         m_hasQueuedAction = false;
         start(m_queuedAction, m_queuedSsid, m_queuedPassword, m_queuedEnabled,
@@ -500,6 +581,17 @@ ConnectivityBackend::Result ConnectivityBackend::execute(
         method = "SetDeviceName";
         parameters = g_variant_new("(s)", ssid.toUtf8().constData());
         break;
+    case Operation::MobileData:
+    case Operation::MobileRoaming:
+        method = operation == Operation::MobileData ? "SetMobileDataEnabled" : "SetMobileDataRoaming";
+        parameters = g_variant_new("(b)", enabled);
+        break;
+    case Operation::AccessPoint: method = "GetAccessPoint"; break;
+    case Operation::SaveAccessPoint:
+        method = "SetAccessPoint";
+        parameters = g_variant_new("(sss)", ssid.toUtf8().constData(),
+            config.value(QStringLiteral("user")).toString().toUtf8().constData(), password.toUtf8().constData());
+        break;
     case Operation::BluetoothEnable:
         method = "SetBluetoothEnabled";
         parameters = g_variant_new("(b)", enabled);
@@ -524,7 +616,8 @@ ConnectivityBackend::Result ConnectivityBackend::execute(
         GVariant *reply = call(bus, method, parameters, &result.error,
                                operation == Operation::BluetoothPair ? 65000 : 30000,
                                operation == Operation::Scan ? &result.scanDeferred : nullptr,
-                               operation == Operation::SaveIp ? &configurationErrorName : nullptr);
+                               operation == Operation::SaveIp || operation == Operation::SaveAccessPoint
+                                   ? &configurationErrorName : nullptr);
         result.actionSucceeded = reply != nullptr;
         if (operation == Operation::Add && !result.error.isEmpty())
             result.error = QStringLiteral("Could not add or connect to this network.");
@@ -540,6 +633,22 @@ ConnectivityBackend::Result ConnectivityBackend::execute(
             else
                 result.error = QStringLiteral("Could not save network settings.");
         }
+        if (operation == Operation::SaveAccessPoint && !result.error.isEmpty())
+            result.error = configurationErrorName.endsWith(QStringLiteral(".InvalidArgument"))
+                ? QStringLiteral("Check the access point's name, user name and password.")
+                : QStringLiteral("Could not save the access point.");
+        if ((operation == Operation::MobileData || operation == Operation::MobileRoaming) && !result.error.isEmpty())
+            result.error = QStringLiteral("Could not change mobile data.");
+        if (reply && operation == Operation::AccessPoint) {
+            const gchar *name = nullptr;
+            const gchar *user = nullptr;
+            g_variant_get(reply, "(&s&s)", &name, &user);
+            result.accessPoint = {{QStringLiteral("name"), QString::fromUtf8(name)},
+                                  {QStringLiteral("user"), QString::fromUtf8(user)}};
+        }
+        if (reply && operation == Operation::SaveAccessPoint)
+            result.accessPoint = {{QStringLiteral("name"), ssid},
+                                  {QStringLiteral("user"), config.value(QStringLiteral("user"))}};
         if (reply && operation == Operation::SavedInfo)
             result.savedWifiInfo = parseSavedWifiInfo(reply);
         if (reply && operation == Operation::SaveIp) {
@@ -586,6 +695,7 @@ ConnectivityBackend::Result ConnectivityBackend::execute(
         if (g_variant_lookup(state, "activeSsid", "&s", &text))
             result.activeSsid = QString::fromUtf8(text);
         result.ethernet = parseEthernet(state);
+        result.mobileData = parseMobileData(state);
         if (g_variant_lookup(state, "bluetoothAdapterAvailable", "b", &value))
             result.bluetoothAdapterAvailable = value;
         if (g_variant_lookup(state, "bluetoothEnabled", "b", &value))
