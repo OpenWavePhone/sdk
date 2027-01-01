@@ -266,5 +266,7 @@ install(FILES "${CMAKE_CURRENT_LIST_DIR}/../../cmake/OpenWaveBundle.cmake" DESTI
 install(PROGRAMS "${CMAKE_CURRENT_LIST_DIR}/../packer/openwave-pack/openwave-pack" DESTINATION bin)
 install(PROGRAMS "${CMAKE_CURRENT_LIST_DIR}/../packer/sourcecreator/sourcecreator" DESTINATION bin)
 install(PROGRAMS "${CMAKE_CURRENT_LIST_DIR}/../packer/sourcecreator/sourcecreator-ow" DESTINATION bin)
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/../packer/packer.sh" DESTINATION share/openwave)
 install(DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/../packer/sourcecreator/blueprints/" DESTINATION share/openwave/blueprints FILES_MATCHING PATTERN "*.blueprint")
-install(PROGRAMS "${CMAKE_CURRENT_LIST_DIR}/../../cmake/openwave-bundle-manifest.py" DESTINATION lib/cmake/OpenWaveSDK)
+install(FILES "${CMAKE_CURRENT_LIST_DIR}/../../cmake/bundle-manifest.cpp" "${CMAKE_CURRENT_LIST_DIR}/../../cmake/bundle-manifest.h"
+    DESTINATION lib/cmake/OpenWaveSDK)

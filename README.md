@@ -131,7 +131,7 @@ target applications' include search paths while retaining one public header copy
 For Meson, regenerate machine files after moving the SDK:
 
 ```sh
-python3 /path/to/toolchain/cmake/generate-meson.py
+/path/to/toolchain/cmake/cross-files.sh
 meson setup build source --cross-file /path/to/toolchain/cmake/openwave-x86_64.ini
 ```
 
@@ -148,7 +148,7 @@ the original compiler and target Qt builds.
 Recreate the complete SDK, including the public API libraries, from the repository:
 
 ```sh
-python3 scripts/export-openwave-sdk.py
+scripts/openwave-tool export-sdk
 ```
 
 This works even after deleting `toolchain/`. The exporter reinstalls the modified
