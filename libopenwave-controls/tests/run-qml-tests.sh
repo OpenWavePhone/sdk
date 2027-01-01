@@ -1,5 +1,5 @@
 #!/bin/bash
-# run-qml-tests.sh: tst_controls.qml with the controls of this source tree. QMLTESTRUNNER names another qmltestrunner than the SDK's.
+# run-qml-tests.sh: the tests in this folder with the controls of this source tree. QMLTESTRUNNER names another qmltestrunner than the SDK's.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 sdk=$here/../..
@@ -7,7 +7,8 @@ work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 module() { mkdir -p "$work/OpenWave/$1"; cat > "$work/OpenWave/$1/qmldir"; } # NAME: the text is its qmldir
 
-controls=(WRButton WRSwitch WRCheckBox WRRadioButton WRTextField WRSlider WRComboBox WRListItem WRProgressBar)
+controls=(WRButton WRSwitch WRCheckBox WRRadioButton WRTextField WRSlider WRComboBox WRListItem WRProgressBar
+    WRMove WRFade WRColorFade WRUnfold)
 { echo "module OpenWave.Controls"; printf '%s 1.0 %s.qml\n' $(printf '%s\n' "${controls[@]}" | sed 'p'); } | module Controls
 for name in "${controls[@]}"; do cp "$sdk/libopenwave-controls/$name.qml" "$work/OpenWave/Controls"; done
 
@@ -23,8 +24,9 @@ module Theme <<'END'
 module OpenWave.Theme
 singleton Theme 1.0 Theme.qml
 singleton WaterRouge 1.0 WaterRouge.qml
+singleton WRMotion 1.0 WRMotion.qml
 END
-cp "$sdk/libopenwave-theme/WaterRouge.qml" "$work/OpenWave/Theme"
+cp "$sdk"/libopenwave-theme/{WaterRouge,WRMotion}.qml "$work/OpenWave/Theme"
 cat > "$work/OpenWave/Theme/Theme.qml" <<'END'
 pragma Singleton
 import QtQuick
@@ -50,9 +52,9 @@ QtObject {
     readonly property real cornerRadiusMedium: 14
     readonly property real cornerRadiusLarge: 22
     readonly property real controlHeight: 52
-    readonly property int motionDurationShort: 140
-    readonly property int motionDurationMedium: 200
-    readonly property bool reducedMotion: false
+    readonly property int motionDurationShort: 120
+    readonly property int motionDurationMedium: 220
+    property bool reducedMotion: false
     function selectPalette(value) { palette = value; return true }
 }
 END
@@ -71,4 +73,4 @@ QtObject {
     }
 }
 END
-QT_QPA_PLATFORM=offscreen QML2_IMPORT_PATH=$work "${QMLTESTRUNNER:-$sdk/../../toolchain/bin/qmltestrunner}" -input "$here/tst_controls.qml"
+QT_QPA_PLATFORM=offscreen QML2_IMPORT_PATH=$work "${QMLTESTRUNNER:-$sdk/../../toolchain/bin/qmltestrunner}" -input "$here"

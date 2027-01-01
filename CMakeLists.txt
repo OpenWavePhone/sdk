@@ -128,8 +128,11 @@ openwave_client(Theme openwave-theme
     "${libraries}/libopenwave-theme/ThemeManager.cpp" "${libraries}/libopenwave-theme/ThemeManager.h")
 target_include_directories(openwave-theme PUBLIC "$<BUILD_INTERFACE:${libraries}/libopenwave-theme>")
 target_link_libraries(openwave-theme PUBLIC Qt6::Gui Qt6::Qml)
-set_source_files_properties("${libraries}/libopenwave-theme/WaterRouge.qml" PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
-openwave_qml_module(Theme openwave-theme OpenWave/Theme "${libraries}/libopenwave-theme/WaterRouge.qml")
+set_source_files_properties("${libraries}/libopenwave-theme/WaterRouge.qml" "${libraries}/libopenwave-theme/WRMotion.qml"
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+openwave_qml_module(Theme openwave-theme OpenWave/Theme
+    "${libraries}/libopenwave-theme/WaterRouge.qml"
+    "${libraries}/libopenwave-theme/WRMotion.qml")
 install(FILES "${libraries}/libopenwave-theme/ThemeManager.h" DESTINATION include/OpenWave)
 
 openwave_client(Controls openwave-controls "${libraries}/libopenwave-controls/ControlsModule.cpp")
@@ -143,7 +146,11 @@ openwave_qml_module(Controls openwave-controls OpenWave/Controls
     "${libraries}/libopenwave-controls/WRSlider.qml"
     "${libraries}/libopenwave-controls/WRComboBox.qml"
     "${libraries}/libopenwave-controls/WRProgressBar.qml"
-    "${libraries}/libopenwave-controls/WRListItem.qml")
+    "${libraries}/libopenwave-controls/WRListItem.qml"
+    "${libraries}/libopenwave-controls/WRMove.qml"
+    "${libraries}/libopenwave-controls/WRFade.qml"
+    "${libraries}/libopenwave-controls/WRColorFade.qml"
+    "${libraries}/libopenwave-controls/WRUnfold.qml")
 
 openwave_client(Application openwave-application
     "${libraries}/libopenwave-application/Application.cpp" "${libraries}/libopenwave-application/Application.h")

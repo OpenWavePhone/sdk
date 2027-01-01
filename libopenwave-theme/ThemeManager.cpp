@@ -85,8 +85,8 @@ qreal ThemeManager::cornerRadiusSmall() const { return 8.0; }
 qreal ThemeManager::cornerRadiusMedium() const { return 14.0; }
 qreal ThemeManager::cornerRadiusLarge() const { return 22.0; }
 qreal ThemeManager::controlHeight() const { return 52.0; }
-int ThemeManager::motionDurationShort() const { return 140; }
-int ThemeManager::motionDurationMedium() const { return 200; }
+int ThemeManager::motionDurationShort() const { return 120; }
+int ThemeManager::motionDurationMedium() const { return 220; }
 bool ThemeManager::reducedMotion() const { return m_reducedMotion; }
 
 bool ThemeManager::selectPalette(const QString &paletteName)

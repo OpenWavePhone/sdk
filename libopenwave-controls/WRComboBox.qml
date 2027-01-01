@@ -51,10 +51,10 @@ ComboBox {
         padding: 5
         clip: true
         enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: control.reduceMotion ? 0 : WaterRouge.motionDurationShort }
+            WRFade { property: "opacity"; from: 0; to: 1; quick: true; reduceMotion: control.reduceMotion }
         }
         exit: Transition {
-            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: control.reduceMotion ? 0 : WaterRouge.motionDurationShort }
+            WRFade { property: "opacity"; from: 1; to: 0; quick: true; reduceMotion: control.reduceMotion }
         }
         contentItem: ListView {
             clip: true

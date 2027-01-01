@@ -35,7 +35,7 @@ Switch {
             border.width: control.visualFocus ? 2 : 0
             border.color: WaterRouge.focusColor
             Behavior on color {
-                ColorAnimation { duration: control.reduceMotion ? 0 : WaterRouge.motionDurationShort }
+                WRColorFade { reduceMotion: control.reduceMotion }
             }
         }
         Rectangle {
@@ -48,7 +48,7 @@ Switch {
             border.color: "#1f000000"
             border.width: 1
             Behavior on x {
-                NumberAnimation { duration: control.reduceMotion ? 0 : WaterRouge.motionDurationMedium; easing.type: Easing.OutCubic }
+                WRMove { reduceMotion: control.reduceMotion }
             }
         }
     }

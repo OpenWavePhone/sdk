@@ -36,7 +36,7 @@ Slider {
             radius: height / 2
             color: control.activeTrackColor
             Behavior on width {
-                NumberAnimation { duration: control.reduceMotion ? 0 : WaterRouge.motionDurationShort }
+                WRMove { quick: true; reduceMotion: control.reduceMotion }
             }
         }
     }
@@ -50,7 +50,7 @@ Slider {
         border.width: control.visualFocus ? 2 : 1
         border.color: control.visualFocus ? WaterRouge.focusColor : WaterRouge.borderColor
         Behavior on width {
-            NumberAnimation { duration: control.reduceMotion ? 0 : WaterRouge.motionDurationShort }
+            WRMove { quick: true; reduceMotion: control.reduceMotion }
         }
     }
 }

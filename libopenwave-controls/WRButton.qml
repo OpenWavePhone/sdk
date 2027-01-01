@@ -41,7 +41,7 @@ Button {
             color: "#18000000"
         }
         Behavior on color {
-            ColorAnimation { duration: control.reduceMotion ? 0 : WaterRouge.motionDurationShort }
+            WRColorFade { quick: true; reduceMotion: control.reduceMotion }
         }
     }
     contentItem: Text {

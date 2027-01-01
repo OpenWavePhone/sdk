@@ -120,10 +120,36 @@ Set `allowPasswordReveal=false` to disable revealing. `ConnectivityBackend`
 also exposes `forgetWifi(ssid)` for removing a saved Wi-Fi profile; applications
 should obtain confirmation through `promptd` before calling it.
 
+`multiTextInput(title, body, textBoxes, options)` asks for two to six texts at once and returns through
+`fieldsFinished`. A single text box is refused: that is what `textInput` and `passwordInput` are for. The options of a
+box are described in `userspace/daemons/promptd/README.md`.
+
+### Motion
+
+Apps don't choose their own durations and curves. `OpenWave.Controls` has the animations of the system, and they can be
+used wherever Qt takes an animation: in a `Behavior`, in a `Transition` or on their own.
+
+| Element | For |
+| --- | --- |
+| `WRMove` | Something moves, turns or grows |
+| `WRFade` | Something appears, disappears or gives way to something else |
+| `WRColorFade` | One colour turns into another |
+| `WRUnfold` | A panel unfolds from its middle and collapses again, like the system's prompts |
+
+```qml
+import OpenWave.Controls 1.0
+
+Behavior on x { WRMove {} }
+Behavior on opacity { WRFade { leaving: !sheet.open } }
+```
+
+`quick` is for small things, `slow` for what crosses the whole screen, and `leaving` for what goes away. `WRMove` also has
+`popping`, which goes a little too far and comes back. All of them stop moving when the user has turned on reduced motion;
+`reduceMotion` overrides that. The values are in `WRMotion` (`OpenWave.Theme`), with the arithmetic for what follows a finger.
+
 The OS installs the corresponding `libopenwave-*.so.0` libraries in `/usr/lib64`.
 SDK include paths are never runtime paths. Services continue using their existing
-D-Bus policies, ownership checks and on-device directories. UI resources and
-animations have not changed.
+D-Bus policies, ownership checks and on-device directories.
 The CMake package exposes the public headers through a relative `OpenWave` link
 in the target sysroot's include directory. This keeps host Qt headers out of
 target applications' include search paths while retaining one public header copy.
