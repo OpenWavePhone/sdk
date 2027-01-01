@@ -1,6 +1,7 @@
 #pragma once
 #include <QObject>
 #include <QTimer>
+#include <QVariantList>
 #include <QVariantMap>
 #include "PromptTransport.h"
 
@@ -17,6 +18,10 @@ public:
     Q_INVOKABLE void confirmation(const QString &title, const QString &body, const QVariantMap &options = {});
     Q_INVOKABLE void textInput(const QString &title, const QString &body, const QVariantMap &options = {});
     Q_INVOKABLE void passwordInput(const QString &title, const QString &body, const QVariantMap &options = {});
+    // At least 2 text boxes: {id, label, placeholder, initialText, minLength, maxLength, maxBytes, secret, optional, matches}.
+    // For a single one, there are textInput and passwordInput.
+    Q_INVOKABLE void multiTextInput(const QString &title, const QString &body, const QVariantList &textBoxes,
+                                    const QVariantMap &options = {});
     Q_INVOKABLE void form(const QString &title, const QString &body, const QVariantMap &options);
     Q_INVOKABLE void selection(const QString &title, const QString &body, const QVariantMap &options);
     Q_INVOKABLE void cancel();
@@ -33,6 +38,6 @@ private:
     PromptTransport m_transport;
     QTimer m_timer;
     QString m_id;
-    QString m_type;
+    bool m_fields = false;
     bool m_busy = false, m_polling = false, m_cancelPending = false, m_cancelSent = false;
 };

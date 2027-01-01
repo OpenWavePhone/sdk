@@ -1,4 +1,5 @@
 #include "OpenWavePromptClient.h"
+#include <utility>
 #undef signals
 #include <gio/gio.h>
 
@@ -21,6 +22,33 @@ void OpenWavePromptClient::passwordInput(const QString &title, const QString &bo
         secretOptions.insert(QStringLiteral("allowPasswordReveal"), true);
     start(QStringLiteral("text_input"), title, body, secretOptions);
 }
+void OpenWavePromptClient::multiTextInput(const QString &title, const QString &body, const QVariantList &textBoxes,
+                                          const QVariantMap &options)
+{
+    if (textBoxes.size() < 2) {
+        const QString problem = QStringLiteral(
+            "multiTextInput needs at least 2 text boxes. Use textInput or passwordInput for a single text box.");
+        qWarning("OpenWavePromptClient: %s", qPrintable(problem));
+        emit errorOccurred(problem);
+        return;
+    }
+    QVariantMap fields;
+    QStringList order;
+    bool secret = false;
+    for (const QVariant &textBox : textBoxes) {
+        QVariantMap field = textBox.toMap();
+        const QString id = field.take(QStringLiteral("id")).toString();
+        secret |= field.value(QStringLiteral("secret")).toBool();
+        order.append(id);
+        fields.insert(id, field);
+    }
+    QVariantMap all = options;
+    all.insert(QStringLiteral("fields"), fields);
+    all.insert(QStringLiteral("fieldOrder"), order.join(QLatin1Char(',')));
+    if (secret && !all.contains(QStringLiteral("allowPasswordReveal")))
+        all.insert(QStringLiteral("allowPasswordReveal"), true);
+    start(QStringLiteral("multi_text_input"), title, body, all);
+}
 void OpenWavePromptClient::form(const QString &title, const QString &body, const QVariantMap &options)
 { start(QStringLiteral("form"), title, body, options); }
 void OpenWavePromptClient::selection(const QString &title, const QString &body, const QVariantMap &options)
@@ -30,7 +58,7 @@ void OpenWavePromptClient::start(const QString &type, const QString &title, cons
     if (m_busy) { emit errorOccurred(QStringLiteral("A prompt request is already outstanding.")); return; }
     options.insert(QStringLiteral("title"), title);
     options.insert(QStringLiteral("message"), body);
-    m_type = type;
+    m_fields = type == QStringLiteral("form") || type == QStringLiteral("multi_text_input");
     m_busy = true; m_cancelPending = false; m_cancelSent = false; emit busyChanged();
     m_transport.call(QStringLiteral("Request"), {type, options}, [this](const QVariantList &values, const QString &error) {
         if (!error.isEmpty() || values.size() != 1 || values[0].toString().isEmpty()) {
@@ -74,12 +102,11 @@ void OpenWavePromptClient::poll()
 void OpenWavePromptClient::finish(const QString &result, const QString &text, const QString &error)
 {
     const QString id = m_id;
-    const bool form = m_type == QStringLiteral("form");
-    m_type.clear();
+    const bool withFields = std::exchange(m_fields, false);
     m_timer.stop(); m_id.clear(); m_busy = false; m_cancelPending = false;
     emit requestIdChanged(); emit busyChanged();
     if (!error.isEmpty()) emit errorOccurred(error);
-    if (form) {
+    if (withFields) {
         QVariantMap values;
         if (result == QStringLiteral("accepted")) {
             GVariant *fields = g_variant_parse(G_VARIANT_TYPE("a{ss}"), text.toUtf8().constData(), nullptr, nullptr, nullptr);
