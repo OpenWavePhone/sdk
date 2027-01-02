@@ -109,13 +109,15 @@ void WallpaperClient::refresh()
                 setProperty("_openwaveDisplaySize", result.displaySize);
                 emit displaySizeChanged();
             }
+            // A service that is too busy to answer still has the same wallpaper.
+            if (!result.error.isEmpty()) return;
             QString path = result.path;
             if (geteuid()) {
                 const QString cache = property("_openwaveWallpaperCache").toString();
                 path = result.hash.isEmpty() || cache.isEmpty() ? QString() : cache + "/" + result.hash + ".png";
                 if (result.hash != m_hash && !path.isEmpty()) {
                     QSaveFile file(path);
-                    if (QCryptographicHash::hash(result.bytes, QCryptographicHash::Sha256).toHex() != result.hash.toLatin1() || !file.open(QIODevice::WriteOnly) || file.write(result.bytes) != result.bytes.size() || !file.commit()) path.clear();
+                    if (QCryptographicHash::hash(result.bytes, QCryptographicHash::Sha256).toHex() != result.hash.toLatin1() || !file.open(QIODevice::WriteOnly) || file.write(result.bytes) != result.bytes.size() || !file.commit()) return;
                 }
             }
             const QUrl source = path.isEmpty() ? QUrl() : QUrl::fromLocalFile(path);
