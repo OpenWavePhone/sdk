@@ -1,11 +1,13 @@
 #include "ApplicationChannel.h"
 #include "ApplicationsClient.h"
+#include "BackgroundRefresh.h"
 
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QCoreApplication>
 #include <QLocalSocket>
+#include <QPointer>
 #include <QSocketNotifier>
 #include <QTimer>
 #include <QDebug>
@@ -20,6 +22,8 @@
 
 namespace {
 constexpr int maximumMessage = 16384;
+// appd lets a refresh take 20 seconds.
+constexpr int messagePatience = 3000, refreshPatience = 30000;
 QString address(const QString &name)
 {
     return QDir(qEnvironmentVariable("XDG_RUNTIME_DIR", "/run/ocean")).filePath(name);
@@ -160,18 +164,27 @@ ApplicationChannel::ApplicationChannel(const QString &path, Handler handler, QOb
             socket->setParent(this);
             if (!sameUser(socket)) { socket->abort(); socket->deleteLater(); continue; }
             connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
-            QTimer::singleShot(3000, socket, [socket] { socket->abort(); socket->deleteLater(); });
-            connect(socket, &QLocalSocket::readyRead, socket, [socket, handler] {
+            auto *patience = new QTimer(socket);
+            connect(patience, &QTimer::timeout, socket, [socket] { socket->abort(); socket->deleteLater(); });
+            patience->start(messagePatience);
+            connect(socket, &QLocalSocket::readyRead, socket, [socket, patience, handler] {
                 if (socket->property("handled").toBool()) return;
                 if (socket->bytesAvailable() > maximumMessage) { socket->abort(); return; }
                 if (!socket->canReadLine()) return;
                 socket->setProperty("handled", true);
                 const QJsonDocument message = QJsonDocument::fromJson(socket->readLine());
-                const QString error = message.isObject() ? handler(message.object())
-                    : QStringLiteral("Invalid application request.");
-                socket->write(QJsonDocument(QJsonObject{{"error", error}})
-                              .toJson(QJsonDocument::Compact) + '\n');
-                socket->disconnectFromServer();
+                const auto answer = [socket = QPointer(socket)](const QString &error) {
+                    if (!socket) return;
+                    socket->write(QJsonDocument(QJsonObject{{"error", error}})
+                                  .toJson(QJsonDocument::Compact) + '\n');
+                    socket->disconnectFromServer();
+                };
+                if (message.object().value(QStringLiteral("command")).toString() == QLatin1String("refresh")) {
+                    patience->start(refreshPatience);
+                    BackgroundRefresh::request([answer] { answer(QString()); });
+                    return;
+                }
+                answer(message.isObject() ? handler(message.object()) : QStringLiteral("Invalid application request."));
             });
         }
     });

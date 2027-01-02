@@ -203,7 +203,8 @@ target_link_libraries(openwave-filechooser PRIVATE openwave-identity)
 target_include_directories(openwave-filechooser PRIVATE "${CMAKE_SYSROOT}/usr/include/gio-unix-2.0")
 openwave_client(Applications openwave-applications
     "${libraries}/libopenwave-applications/ApplicationChannel.cpp" "${libraries}/libopenwave-applications/ApplicationChannel.h"
-    "${libraries}/libopenwave-applications/ApplicationsClient.cpp" "${libraries}/libopenwave-applications/ApplicationsClient.h")
+    "${libraries}/libopenwave-applications/ApplicationsClient.cpp" "${libraries}/libopenwave-applications/ApplicationsClient.h"
+    "${libraries}/libopenwave-applications/BackgroundRefresh.cpp" "${libraries}/libopenwave-applications/BackgroundRefresh.h")
 openwave_bus(openwave-applications)
 target_link_libraries(openwave-applications PRIVATE openwave-identity)
 target_link_libraries(openwave-applications PUBLIC Qt6::Network)
@@ -269,6 +270,7 @@ install(FILES
     "${libraries}/libopenwave-prompts/OpenWavePromptClient.h" "${libraries}/libopenwave-prompts/PromptTransport.h"
     "${libraries}/libopenwave-prompts/PromptRendererBackend.h" "${libraries}/libopenwave-filechooser/OpenWavePortals.h"
     "${libraries}/libopenwave-applications/ApplicationChannel.h" "${libraries}/libopenwave-applications/ApplicationsClient.h"
+    "${libraries}/libopenwave-applications/BackgroundRefresh.h"
     "${libraries}/libopenwave-wallpaper/WallpaperClient.h"
     "${libraries}/libopenwave-time/TimeBackend.h" "${libraries}/libopenwave-application-data/application-data.h" "${libraries}/libopenwave-application-data/preferences.h"
     "${libraries}/libopenwave-connectivity/ConnectivityBackend.h"

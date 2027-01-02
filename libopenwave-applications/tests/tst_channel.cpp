@@ -1,4 +1,5 @@
 #include "../ApplicationChannel.h"
+#include "../BackgroundRefresh.h"
 #include <QtTest>
 #include <QTemporaryDir>
 #include <QLocalSocket>
@@ -92,6 +93,41 @@ private slots:
         oversized.write(QByteArray(17000, 'x'));
         QTRY_COMPARE(oversized.state(), QLocalSocket::UnconnectedState);
         QCOMPARE(calls, 0);
+    }
+    void refreshEndsWhenEverybodyIsDone()
+    {
+        QTemporaryDir runtime;
+        const QString address = runtime.filePath("endpoint");
+        int others = 0, answers = 0;
+        ApplicationChannel endpoint(address, [&](const QJsonObject &) { ++others; return QString(); });
+        const auto refresh = [&] {
+            OpenWaveApplications::request(address, {{"command", "refresh"}}, this,
+                [&](const QString &error) { QVERIFY2(error.isEmpty(), qPrintable(error)); ++answers; });
+        };
+        // Nobody wants to know: it can sleep again at once.
+        refresh();
+        QTRY_COMPARE(answers, 1);
+
+        BackgroundRefresh mail;
+        auto *news = new BackgroundRefresh(this);
+        QSignalSpy mailAsked(&mail, &BackgroundRefresh::requested), newsAsked(news, &BackgroundRefresh::requested);
+        refresh();
+        QTRY_COMPARE(newsAsked.size(), 1);
+        QCOMPARE(mailAsked.size(), 1);
+        mail.done();
+        mail.done();
+        QTest::qWait(200);
+        QCOMPARE(answers, 1);
+        // One that disappears has nothing more to do either.
+        delete news;
+        QTRY_COMPARE(answers, 2);
+
+        // Somebody who is done right away
+        connect(&mail, &BackgroundRefresh::requested, &mail, &BackgroundRefresh::done);
+        refresh();
+        QTRY_COMPARE(answers, 3);
+        QCOMPARE(mailAsked.size(), 2);
+        QCOMPARE(others, 0);
     }
     void gracefulProcessShutdown()
     {
