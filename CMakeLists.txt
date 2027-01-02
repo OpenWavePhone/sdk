@@ -145,6 +145,7 @@ openwave_qml_module(Controls openwave-controls OpenWave/Controls
     "${libraries}/libopenwave-controls/WRTextField.qml"
     "${libraries}/libopenwave-controls/WRSlider.qml"
     "${libraries}/libopenwave-controls/WRComboBox.qml"
+    "${libraries}/libopenwave-controls/WRDropdown.qml"
     "${libraries}/libopenwave-controls/WRProgressBar.qml"
     "${libraries}/libopenwave-controls/WRListItem.qml"
     "${libraries}/libopenwave-controls/WRMove.qml"

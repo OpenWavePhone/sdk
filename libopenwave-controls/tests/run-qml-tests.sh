@@ -7,7 +7,7 @@ work=$(mktemp -d)
 trap 'rm -rf "${work:?}"' EXIT
 module() { mkdir -p "$work/OpenWave/$1"; cat > "$work/OpenWave/$1/qmldir"; } # NAME: the text is its qmldir
 
-controls=(WRButton WRSwitch WRCheckBox WRRadioButton WRTextField WRSlider WRComboBox WRListItem WRProgressBar
+controls=(WRButton WRSwitch WRCheckBox WRRadioButton WRTextField WRSlider WRComboBox WRDropdown WRListItem WRProgressBar
     WRMove WRFade WRColorFade WRUnfold)
 { echo "module OpenWave.Controls"; printf '%s 1.0 %s.qml\n' $(printf '%s\n' "${controls[@]}" | sed 'p'); } | module Controls
 for name in "${controls[@]}"; do cp "$sdk/libopenwave-controls/$name.qml" "$work/OpenWave/Controls"; done

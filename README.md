@@ -124,6 +124,44 @@ should obtain confirmation through `promptd` before calling it.
 `fieldsFinished`. A single text box is refused: that is what `textInput` and `passwordInput` are for. The options of a
 box are described in `userspace/daemons/promptd/README.md`.
 
+### Dropdown menus
+
+`WRDropdown` is the dropdown menu of the system. It hangs on the lower edge of its `trigger`, so give it an item that
+ends with the line under the title or field. The menu rolls out from behind that line, and everything but the trigger
+goes dark. Without room below, it rolls out upwards, and a list that is too long can be scrolled.
+
+```qml
+WRDropdown {
+    id: menu
+    trigger: header
+    rows: [
+        {key: "notes", text: qsTr("Notes"), chosen: true},
+        {key: "diary", text: qsTr("Diary"), chosen: false},
+        "-",
+        {key: "settings", text: qsTr("Settings"), rows: [
+            {key: "rename", text: qsTr("Rename")},
+            {key: "delete", text: qsTr("Delete"), danger: true}
+        ]}
+    ]
+    onPicked: key => root.choose(key)
+}
+```
+
+`menu.open()` opens it. A row needs a `key` and a `text`; `"-"` is a divider. The rest is optional:
+
+| In a row | For |
+| --- | --- |
+| `glyph` | An icon: an SVG path in a square of 48. `accent` gives it the accent colour |
+| `swatch` | A round sample of a colour |
+| `chosen` | One of several choices. The tick moves to the new row before the menu closes |
+| `rows` | A second page that slides in. `title` is its first line, which leads back |
+| `danger` | Something that can't be undone |
+| `enabled` | `false`: can be seen, but not picked |
+
+Call `menu.back()` first when the back button is pressed; it returns `false` if no menu was open. `menu.progress` goes
+from 0 to 1 while the menu opens, for an arrow that turns with it (`rotation: 180 * menu.progress`). `menuWidth` is for
+a trigger that is narrower than its menu, such as a button in a corner.
+
 ### Motion
 
 Apps don't choose their own durations and curves. `OpenWave.Controls` has the animations of the system, and they can be
