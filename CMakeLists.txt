@@ -177,6 +177,15 @@ openwave_client(Permissions openwave-permissions
 openwave_bus(openwave-permissions)
 target_link_libraries(openwave-permissions PRIVATE openwave-identity)
 install(FILES "${libraries}/libopenwave-permissions/PermissionClient.h" DESTINATION include/OpenWave)
+openwave_client(Camera openwave-camera
+    "${libraries}/libopenwave-camera/Camera.cpp" "${libraries}/libopenwave-camera/Camera.h"
+    "${libraries}/libopenwave-camera/CameraView.cpp" "${libraries}/libopenwave-camera/CameraView.h")
+openwave_bus(openwave-camera)
+target_include_directories(openwave-camera PRIVATE "${CMAKE_SYSROOT}/usr/include/gio-unix-2.0" "${libraries}/libopenwave-permissions")
+target_include_directories(openwave-camera PUBLIC "$<BUILD_INTERFACE:${libraries}/libopenwave-camera>")
+target_link_libraries(openwave-camera PUBLIC Qt6::Qml Qt6::Quick PRIVATE openwave-identity openwave-permissions)
+openwave_qml_module(Camera openwave-camera OpenWave/Camera)
+install(FILES "${libraries}/libopenwave-camera/Camera.h" "${libraries}/libopenwave-camera/CameraView.h" DESTINATION include/OpenWave)
 openwave_client(FileChooser openwave-filechooser
     "${libraries}/libopenwave-filechooser/OpenWavePortals.cpp" "${libraries}/libopenwave-filechooser/OpenWavePortals.h")
 openwave_bus(openwave-filechooser)
