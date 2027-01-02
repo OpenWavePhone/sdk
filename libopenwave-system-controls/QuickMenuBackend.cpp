@@ -5,7 +5,7 @@
 #include <QMetaObject>
 #include <QtGlobal>
 #undef signals
-#include <gio/gio.h>
+#include "OpenWaveIdentity.h"
 
 namespace {
 struct RadioState {
@@ -38,8 +38,8 @@ GVariant *call(const char *service, const char *path, const char *interface,
             g_variant_unref(g_variant_ref_sink(parameters));
         return nullptr;
     }
-    GVariant *reply = g_dbus_connection_call_sync(bus, service, path, interface,
-        method, parameters, nullptr, G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, &failure);
+    GVariant *reply = openwave_call(bus, service, path, interface,
+        method, parameters, nullptr, 5000, &failure);
     g_object_unref(bus);
     if (failure) {
         *error = QString::fromUtf8(failure->message);

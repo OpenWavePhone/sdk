@@ -54,8 +54,8 @@ GVariant *rpc(GDBusConnection *bus, const char *destination, const char *path,
     const char *interface, const char *method, GVariant *arguments, QString *error)
 {
     GError *failure = nullptr;
-    GVariant *reply = g_dbus_connection_call_sync(bus, destination, path, interface,
-        method, arguments, nullptr, G_DBUS_CALL_FLAGS_NONE, 2000, nullptr, &failure);
+    GVariant *reply = openwave_call(bus, destination, path, interface,
+        method, arguments, nullptr, 2000, &failure);
     if (failure) { *error = QString::fromUtf8(failure->message); g_clear_error(&failure); }
     return reply;
 }

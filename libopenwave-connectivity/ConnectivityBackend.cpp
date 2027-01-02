@@ -5,7 +5,7 @@
 #include <QStringList>
 #include <algorithm>
 #undef signals
-#include <gio/gio.h>
+#include "OpenWaveIdentity.h"
 
 namespace {
 constexpr auto busName = "org.openwave.Connectivity";
@@ -86,9 +86,9 @@ GVariant *call(GDBusConnection *bus, const char *method,
                bool *scanDeferred = nullptr, QString *remoteError = nullptr)
 {
     GError *failure = nullptr;
-    GVariant *reply = g_dbus_connection_call_sync(
+    GVariant *reply = openwave_call(
         bus, busName, objectPath, interfaceName, method, parameters, nullptr,
-        G_DBUS_CALL_FLAGS_NONE, timeout, nullptr, &failure);
+        timeout, &failure);
     if (failure) {
         if (g_dbus_error_is_remote_error(failure)) {
             gchar *remoteName = g_dbus_error_get_remote_error(failure);

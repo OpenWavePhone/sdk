@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <ctime>
 #undef signals
-#include <gio/gio.h>
+#include "OpenWaveIdentity.h"
 
 namespace {
 constexpr auto busName = "org.openwave.Time";
@@ -16,9 +16,9 @@ GVariant *call(GDBusConnection *bus, const char *method, GVariant *arguments,
                QString *error)
 {
     GError *failure = nullptr;
-    GVariant *reply = g_dbus_connection_call_sync(
+    GVariant *reply = openwave_call(
         bus, busName, objectPath, interfaceName, method, arguments, nullptr,
-        G_DBUS_CALL_FLAGS_NONE, 3000, nullptr, &failure);
+        3000, &failure);
     if (failure) {
         *error = QString::fromUtf8(failure->message);
         g_error_free(failure);

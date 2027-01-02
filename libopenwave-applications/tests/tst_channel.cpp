@@ -4,7 +4,13 @@
 #include <QLocalSocket>
 #include <QFileInfo>
 #include <QProcess>
+#include <QElapsedTimer>
 #include <QTimer>
+#include <sys/socket.h>
+#include <thread>
+#include <unistd.h>
+#undef signals
+#include <OpenWave/OpenWaveIdentity.h>
 
 class ChannelTests : public QObject
 {
@@ -112,11 +118,101 @@ private slots:
             {{"command", "quit"}}, this, [](const QString &) {});
         QTRY_COMPARE(browser.state(), QProcess::NotRunning);
     }
+    void askedToEndWhileItStarts_data()
+    {
+        QTest::addColumn<QString>("kind");
+        QTest::addColumn<int>("after");
+        QTest::newRow("before there is an application") << "--slow-start" << 150;
+        QTest::newRow("while it runs") << "--instance" << 500;
+        QTest::newRow("while it processes events before its loop") << "--early-events" << 300;
+    }
+    void askedToEndWhileItStarts()
+    {
+        QFETCH(QString, kind);
+        QFETCH(int, after);
+        QTemporaryDir runtime;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("XDG_RUNTIME_DIR", runtime.path());
+        environment.insert("OPENWAVE_APP_ID", "org.openwave.test");
+        QProcess process;
+        process.setProcessEnvironment(environment);
+        process.start(QCoreApplication::applicationFilePath(), {kind});
+        QVERIFY(process.waitForStarted());
+        QTest::qWait(after);
+        QCOMPARE(process.state(), QProcess::Running);
+        process.terminate();
+        QVERIFY(process.waitForFinished(3000));
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(process.exitCode(), 0);
+    }
+    void othersKeepTheUsualEnd()
+    {
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.remove("OPENWAVE_APP_ID");
+        QProcess process;
+        process.setProcessEnvironment(environment);
+        process.start(QCoreApplication::applicationFilePath(), {"--slow-start"});
+        QVERIFY(process.waitForStarted());
+        QTest::qWait(100);
+        process.terminate();
+        QVERIFY(process.waitForFinished(400));
+        QCOMPARE(process.exitStatus(), QProcess::CrashExit);
+    }
+    void aSilentServiceDoesntHoldUpTheEnd()
+    {
+        QProcess process;
+        process.start(QCoreApplication::applicationFilePath(), {"--waiting"});
+        QVERIFY(process.waitForFinished(5000));
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(process.exitCode(), 0);
+    }
 };
+
+// Calls a service that never answers, and quits after a moment.
+static int waiting(QCoreApplication &app)
+{
+    int ends[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, ends))
+        return 2;
+    GSocket *socket = g_socket_new_from_fd(ends[0], nullptr);
+    GSocketConnection *stream = g_socket_connection_factory_create_connection(socket);
+    GDBusConnection *bus = g_dbus_connection_new_sync(G_IO_STREAM(stream), nullptr, G_DBUS_CONNECTION_FLAGS_NONE, nullptr, nullptr, nullptr);
+    if (!bus)
+        return 3;
+    QElapsedTimer clock;
+    bool cancelled = false;
+    std::thread caller([&] {
+        GError *error = nullptr;
+        GVariant *reply = openwave_call(bus, nullptr, "/org/openwave/Silent", "org.openwave.Silent1", "SetSomething",
+                                        g_variant_new("(b)", TRUE), nullptr, 20000, &error);
+        cancelled = !reply && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_CANCELLED);
+        g_clear_error(&error);
+    });
+    QTimer::singleShot(200, &app, &QCoreApplication::quit);
+    app.exec();
+    clock.start();
+    caller.join();
+    char sent[1024];
+    const ssize_t size = recv(ends[1], sent, sizeof sent, MSG_DONTWAIT);
+    if (!cancelled || clock.elapsed() > 500)
+        return 4;
+    return QByteArray::fromRawData(sent, size > 0 ? size : 0).contains("SetSomething") ? 0 : 5;
+}
+
 int main(int argc, char **argv)
 {
+    const QByteArray kind = argc > 1 ? argv[1] : "";
+    if (kind == "--slow-start")
+        usleep(600000);
     QCoreApplication app(argc, argv);
-    if (app.arguments().contains("--instance")) {
+    if (kind == "--waiting")
+        return waiting(app);
+    if (kind == "--early-events") {
+        QElapsedTimer clock;
+        for (clock.start(); clock.elapsed() < 700;)
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    if (kind == "--instance" || kind == "--slow-start" || kind == "--early-events") {
         ApplicationChannel endpoint(OpenWaveApplications::instanceAddress(app.applicationPid()),
             [&app](const QJsonObject &) {
                 QTimer::singleShot(50, &app, &QCoreApplication::quit);

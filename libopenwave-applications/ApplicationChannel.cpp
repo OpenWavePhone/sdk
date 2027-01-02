@@ -4,9 +4,15 @@
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QCoreApplication>
 #include <QLocalSocket>
+#include <QSocketNotifier>
 #include <QTimer>
 #include <QDebug>
+#include <cerrno>
+#include <csignal>
+#include <cstdlib>
+#include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #undef signals
@@ -25,7 +31,52 @@ bool sameUser(QLocalSocket *socket)
     return getsockopt(socket->socketDescriptor(), SOL_SOCKET, SO_PEERCRED, &peer, &size) == 0
         && (peer.uid == geteuid() || openwave_supervised_process(peer.uid, peer.pid, "/run/openwave/appd.pid"));
 }
+
+// appd asks an application without an endpoint to end with SIGTERM: one that still starts, for example.
+// It ends like any other quit then, as soon as its event loop runs.
+int endRequest = -1;
+
+void endRequested(int)
+{
+    const int saved = errno;
+    const quint64 one = 1;
+    [[maybe_unused]] const auto written = ::write(endRequest, &one, sizeof(one));
+    errno = saved;
 }
+
+__attribute__((constructor)) void listenForEnd()
+{
+    if (!std::getenv("OPENWAVE_APP_ID"))
+        return;
+    endRequest = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (endRequest < 0)
+        return;
+    struct sigaction action {};
+    action.sa_handler = endRequested;
+    action.sa_flags = SA_RESTART;
+    sigaction(SIGTERM, &action, nullptr);
+}
+
+void watchForEnd()
+{
+    auto *app = QCoreApplication::instance();
+    // The services' answers don't matter any more, and waiting for a slow one would hold up the end.
+    QObject::connect(app, &QCoreApplication::aboutToQuit, app, [] { openwave_stop_waiting(); }, Qt::DirectConnection);
+    if (endRequest < 0)
+        return;
+    auto *requested = new QSocketNotifier(endRequest, QSocketNotifier::Read, app);
+    QObject::connect(requested, &QSocketNotifier::activated, app, [app, requested] {
+        requested->setEnabled(false);
+        QCoreApplication::quit();
+        // Something can process events before the event loop itself runs, and quitting does nothing then.
+        auto *again = new QTimer(app);
+        QObject::connect(again, &QTimer::timeout, app, &QCoreApplication::quit);
+        again->start(50);
+    });
+}
+}
+
+Q_COREAPP_STARTUP_FUNCTION(watchForEnd)
 
 QString OpenWaveApplications::launcherAddress()
 {

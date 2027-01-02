@@ -226,19 +226,23 @@ install(FILES "${libraries}/libopenwave-overlay/Overlay.h" DESTINATION include/O
 openwave_client(Wallpaper openwave-wallpaper
     "${libraries}/libopenwave-wallpaper/WallpaperClient.cpp" "${libraries}/libopenwave-wallpaper/WallpaperClient.h")
 openwave_bus(openwave-wallpaper)
+target_link_libraries(openwave-wallpaper PRIVATE openwave-identity)
 target_link_libraries(openwave-wallpaper PUBLIC Qt6::Gui)
 openwave_client(Time openwave-time
     "${libraries}/libopenwave-time/TimeBackend.cpp" "${libraries}/libopenwave-time/TimeBackend.h")
 openwave_bus(openwave-time)
+target_link_libraries(openwave-time PRIVATE openwave-identity)
 openwave_client(Connectivity openwave-connectivity
     "${libraries}/libopenwave-connectivity/ConnectivityBackend.cpp"
     "${libraries}/libopenwave-connectivity/ConnectivityBackend.h")
 openwave_bus(openwave-connectivity)
+target_link_libraries(openwave-connectivity PRIVATE openwave-identity)
 openwave_client(SystemControls openwave-system-controls
     "${libraries}/libopenwave-system-controls/QuickMenuBackend.cpp"
     "${libraries}/libopenwave-system-controls/QuickMenuBackend.h"
     "${libraries}/libopenwave-system-controls/HalfBacklight.cpp")
 openwave_bus(openwave-system-controls)
+target_link_libraries(openwave-system-controls PRIVATE openwave-identity)
 target_link_libraries(openwave-system-controls PRIVATE openwave-half)
 add_library(openwave-application-services INTERFACE)
 set_target_properties(openwave-application-services PROPERTIES EXPORT_NAME ApplicationServices)

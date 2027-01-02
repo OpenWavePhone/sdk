@@ -39,9 +39,8 @@ GVariant *call(GDBusConnection *bus, const char *method, GVariant *parameters,
 {
     GError *failure = nullptr;
     char *owner = openwave_session_service_owner(bus, busName, "/run/openwave/portal.pid", &failure);
-    GVariant *reply = owner ? g_dbus_connection_call_sync(bus, owner, objectPath,
-        interfaceName, method, parameters, nullptr, G_DBUS_CALL_FLAGS_NONE,
-        5000, nullptr, &failure) : nullptr;
+    GVariant *reply = owner ? openwave_call(bus, owner, objectPath,
+        interfaceName, method, parameters, nullptr, 5000, &failure) : nullptr;
     g_free(owner);
     if (failure) {
         *error = plainError(failure);

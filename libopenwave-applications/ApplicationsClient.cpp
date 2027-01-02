@@ -107,8 +107,8 @@ struct ApplicationsClient::Transport {
     GVariant *rpc(const char *destination, const char *object, const char *iface, const char *method,
         GVariant *arguments, QString *error) {
         GError *failure = nullptr;
-        GVariant *reply = g_dbus_connection_call_sync(bus, destination, object, iface, method,
-            arguments, nullptr, G_DBUS_CALL_FLAGS_NONE, longRunning(method) ? 120000 : 2000, nullptr, &failure);
+        GVariant *reply = openwave_call(bus, destination, object, iface, method,
+            arguments, nullptr, longRunning(method) ? 120000 : 2000, &failure);
         if (failure) { *error = QString::fromUtf8(failure->message);
             qWarning().noquote() << "ApplicationsClient: D-Bus method=" << method << "error=" << *error;
             g_clear_error(&failure); }

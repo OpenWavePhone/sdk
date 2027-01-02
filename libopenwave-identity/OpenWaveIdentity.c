@@ -98,6 +98,74 @@ guint openwave_current_shell_pid(void)
         && session_account_uid(&session_uid) && uid == session_uid ? pid : 0;
 }
 
+typedef struct {
+    gint references;
+    gboolean done;
+    GVariant *reply;
+    GError *error;
+} Answer;
+
+static void answer_unref(Answer *answer)
+{
+    if (!g_atomic_int_dec_and_test(&answer->references)) return;
+    if (answer->reply) g_variant_unref(answer->reply);
+    g_clear_error(&answer->error); g_free(answer);
+}
+
+static void answered(GObject *bus, GAsyncResult *result, gpointer data)
+{
+    Answer *answer = data;
+    answer->reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus), result, &answer->error);
+    answer->done = TRUE;
+    answer_unref(answer);
+}
+
+static GCancellable *quitting(void)
+{
+    static gsize created;
+    static GCancellable *cancellable;
+    if (g_once_init_enter(&created)) { cancellable = g_cancellable_new(); g_once_init_leave(&created, 1); }
+    return cancellable;
+}
+
+static gboolean wake(GCancellable *cancellable, gpointer data)
+{
+    (void)cancellable; (void)data;
+    return G_SOURCE_REMOVE;
+}
+
+void openwave_stop_waiting(void)
+{
+    g_cancellable_cancel(quitting());
+}
+
+GVariant *openwave_call(GDBusConnection *bus, const char *name, const char *path, const char *interface, const char *method,
+    GVariant *parameters, const GVariantType *reply_type, int timeout, GError **error)
+{
+    GMainContext *context = g_main_context_new();
+    g_main_context_push_thread_default(context);
+    Answer *answer = g_new0(Answer, 1); answer->references = 2;
+    /* Cancelling the call itself could also keep the request from being sent. Only the waiting ends. */
+    g_dbus_connection_call(bus, name, path, interface, method, parameters, reply_type, G_DBUS_CALL_FLAGS_NONE, timeout, NULL, answered, answer);
+    GSource *stop = g_cancellable_source_new(quitting());
+    g_source_set_callback(stop, G_SOURCE_FUNC(wake), NULL, NULL);
+    g_source_attach(stop, context);
+    while (!answer->done && !g_cancellable_is_cancelled(quitting())) g_main_context_iteration(context, TRUE);
+    g_source_destroy(stop); g_source_unref(stop);
+    GVariant *reply = NULL;
+    if (answer->done) {
+        reply = g_steal_pointer(&answer->reply);
+        if (answer->error) g_propagate_error(error, g_steal_pointer(&answer->error));
+    } else {
+        g_dbus_connection_flush_sync(bus, NULL, NULL);
+        g_set_error_literal(error, G_IO_ERROR, G_IO_ERROR_CANCELLED, "The application is quitting");
+    }
+    answer_unref(answer);
+    g_main_context_pop_thread_default(context);
+    g_main_context_unref(context);
+    return reply;
+}
+
 static char *service_owner(GDBusConnection *bus, const char *name, const char *pidfile, gboolean session, GError **error)
 {
     GVariant *reply = g_dbus_connection_call_sync(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",

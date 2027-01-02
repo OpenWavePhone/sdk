@@ -15,6 +15,11 @@ using bounded JSON, timeouts and peer credentials. Files accepts a confined
 absolute path; Files and Browser support graceful Qt shutdown. appd verifies
 peer UID/PID, escalates after its deadline and cleans groups/cgroups and helpers.
 
+Linking the library is enough for SIGTERM to end an application like any other
+quit, even while it starts. From `aboutToQuit` on, calls through `openwave_call`
+(`<OpenWave/OpenWaveIdentity.h>`) no longer wait for an answer, so a slow service
+can't hold an application up. The request itself is still sent.
+
 See [appd's architecture and IPC documentation](https://github.com/OpenWavePhone/openwave-os/blob/main/userspace/appd/README.md) for metadata,
 boot, restart policy and root-session limitations. Configure `tests/` with the
 exported target SDK. Channel tests check instance transport; layout tests need

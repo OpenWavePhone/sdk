@@ -11,5 +11,10 @@ char *openwave_service_owner(GDBusConnection *bus, const char *name, const char 
 #define OPENWAVE_SHELL_PIDFILE "/run/openwave/shell.pid"
 gboolean openwave_current_shell(guint uid, guint pid);
 guint openwave_current_shell_pid(void);
+/* Calls a service and waits for its answer, until the application quits. The request is always sent, so a change isn't lost. */
+GVariant *openwave_call(GDBusConnection *bus, const char *name, const char *path, const char *interface, const char *method,
+    GVariant *parameters, const GVariantType *reply, int timeout, GError **error);
+/* Nobody waits for an answer any more: the application is quitting. */
+void openwave_stop_waiting(void);
 GVariant *openwave_resolve_caller(GDBusConnection *bus, const char *sender, GError **error);
 G_END_DECLS
