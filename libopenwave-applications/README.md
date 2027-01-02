@@ -6,6 +6,11 @@ registry/lifecycle queries and signals from appd. The compatible
 `<OpenWave/ApplicationChannel.h>` now calls appd on the system bus. Completion
 indicates handoff acceptance; lifecycle signals and Ocean report later errors.
 
+`openUri("tel:112", …)` opens an address in the application that is there for it. An application receives such addresses
+as its arguments, or with the `activate` request if it is running already. It lists their schemes as `uri_schemes` in its
+`Application.toml` and sets `accepts_paths = true`. Any application can send them, so nothing should happen on its own:
+Phone shows the number of a `tel:` address and leaves the call to the user.
+
 Ocean crossfades into the loading screen, then commits appd's launch ticket.
 The daemon creates or activates the process; Ocean associates its Wayland PID
 and crossfades into the application. The shell owns no application QProcess.

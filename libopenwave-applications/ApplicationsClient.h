@@ -34,6 +34,9 @@ public:
     void clearDefaultFileHandler(const QString &type, Completion completion);
     void getSupportedFileTypes(const QString &appId, Completion completion);
     void resolveUri(const QString &uri, Completion completion);
+    // Opens an address such as tel:112 in the application that the user has chosen for it, or else in the first one that can.
+    // Answers with the application's ID, or with an empty one if no application opens such addresses.
+    void openUri(const QString &uri, Completion completion);
     void clearApplicationDefaults(const QString &appId, Completion completion);
     void activate(const QString &appId, Completion completion);
     void terminate(const QString &appId, Completion completion);

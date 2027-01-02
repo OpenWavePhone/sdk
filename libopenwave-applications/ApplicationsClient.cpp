@@ -280,6 +280,15 @@ void ApplicationsClient::setDefaultFileHandler(const QString &type, const QStrin
 void ApplicationsClient::clearDefaultFileHandler(const QString &type, Completion c) { call("ClearDefaultFileHandler", {type}, std::move(c)); }
 void ApplicationsClient::getSupportedFileTypes(const QString &id, Completion c) { call("GetSupportedFileTypes", {id}, std::move(c)); }
 void ApplicationsClient::resolveUri(const QString &uri, Completion c) { call("ResolveUri", {uri}, std::move(c)); }
+void ApplicationsClient::openUri(const QString &uri, Completion c)
+{
+    resolveUri(uri, [this, uri, c = std::move(c)](const QVariantList &answer, const QString &error) {
+        const QString chosen = answer.value(1).toString();
+        const QString id = chosen.isEmpty() ? answer.value(2).toStringList().value(0) : chosen;
+        if (!error.isEmpty() || id.isEmpty()) c({id}, error);
+        else launch(id, {uri}, [id, c](const QVariantList &, const QString &problem) { c({id}, problem); });
+    });
+}
 void ApplicationsClient::clearApplicationDefaults(const QString &id, Completion c) { call("ClearApplicationDefaults", {id}, std::move(c)); }
 void ApplicationsClient::activate(const QString &id, Completion c) { call("Activate", {id}, std::move(c)); }
 void ApplicationsClient::terminate(const QString &id, Completion c) { call("Terminate", {id}, std::move(c)); }
