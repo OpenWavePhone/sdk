@@ -16,6 +16,7 @@ Each library the SDK builds has its own folder here:
 | `libopenwave-applications` | `Applications` |
 | [`libopenwave-camera`](libopenwave-camera/README.md) | `Camera`; `OpenWave.Camera` QML module |
 | `libopenwave-connectivity` | `Connectivity` |
+| [`libopenwave-contacts`](libopenwave-contacts/README.md) | `Contacts`; `OpenWave.Contacts` QML module |
 | `libopenwave-controls` | `Controls`; `OpenWave.Controls` QML module |
 | [`libopenwave-cover`](libopenwave-cover/README.md) | `Cover`; `OpenWave.Cover` QML module |
 | `libopenwave-filechooser` | `FileChooser` |

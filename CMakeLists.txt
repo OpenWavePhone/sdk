@@ -186,6 +186,16 @@ target_include_directories(openwave-camera PUBLIC "$<BUILD_INTERFACE:${libraries
 target_link_libraries(openwave-camera PUBLIC Qt6::Qml Qt6::Quick PRIVATE openwave-identity openwave-permissions)
 openwave_qml_module(Camera openwave-camera OpenWave/Camera)
 install(FILES "${libraries}/libopenwave-camera/Camera.h" "${libraries}/libopenwave-camera/CameraView.h" DESTINATION include/OpenWave)
+openwave_client(Contacts openwave-contacts
+    "${libraries}/libopenwave-contacts/Contacts.cpp" "${libraries}/libopenwave-contacts/Contacts.h"
+    "${libraries}/libopenwave-contacts/ContactsModel.cpp" "${libraries}/libopenwave-contacts/ContactsModel.h"
+    "${libraries}/libopenwave-contacts/ContactsOrder.cpp" "${libraries}/libopenwave-contacts/ContactsOrder.h")
+openwave_bus(openwave-contacts)
+target_include_directories(openwave-contacts PRIVATE "${CMAKE_SYSROOT}/usr/include/gio-unix-2.0" "${libraries}/libopenwave-permissions")
+target_include_directories(openwave-contacts PUBLIC "$<BUILD_INTERFACE:${libraries}/libopenwave-contacts>")
+target_link_libraries(openwave-contacts PUBLIC Qt6::Qml Qt6::Quick PRIVATE openwave-identity openwave-permissions)
+openwave_qml_module(Contacts openwave-contacts OpenWave/Contacts)
+install(FILES "${libraries}/libopenwave-contacts/Contacts.h" "${libraries}/libopenwave-contacts/ContactsModel.h" DESTINATION include/OpenWave)
 openwave_client(FileChooser openwave-filechooser
     "${libraries}/libopenwave-filechooser/OpenWavePortals.cpp" "${libraries}/libopenwave-filechooser/OpenWavePortals.h")
 openwave_bus(openwave-filechooser)
