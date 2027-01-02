@@ -5,7 +5,7 @@ test_program=$(realpath "$1") test_folder=$(dirname "$(realpath "$0")")
 source "$test_folder/../../../../scripts/tests/checks.sh"
 source "$root/scripts/tests/target.sh"
 source "$root/scripts/tests/bus.sh"
-here=$root/userspace/daemons/contactsd used="gio-2.0 gio-unix-2.0 libxml-2.0 libselinux" qt=()
+here=$root/userspace/daemons/contactsd used="gio-2.0 gio-unix-2.0 libxml-2.0 libselinux" qt=(-isystem "$sysroot/usr/include/qtcontacts-sqlite-qt6-extensions")
 for module in Core Contacts Versit; do qt+=(-isystem "$sysroot/usr/include/Qt$module" "-lQt6$module"); done
 compile client "gio-2.0 gio-unix-2.0" "$here/tests/client.c" & jobs=($!)
 for file in "$here"/{main,store,card,number}.cpp; do
